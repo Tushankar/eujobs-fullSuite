@@ -12,6 +12,7 @@ import glow from '@/assets/landing/jobs-glow-blue.svg'
 import circuit from '@/assets/landing/reviews-circuit.svg?raw'
 import PublicShell from '../components/PublicShell.jsx'
 import InlineSvg from '../components/landing/InlineSvg.jsx'
+import { motionLevel } from '../components/landing/motionSupport.js'
 import { animateSvgs } from '../components/landing/svgMotion.js'
 import landing from '../components/landing/Landing.module.css'
 import styles from './LegalPage.module.css'
@@ -55,7 +56,7 @@ export default function LegalPage() {
   useGSAP(
     () => {
       const mm = gsap.matchMedia()
-      mm.add('(prefers-reduced-motion: no-preference)', () => animateSvgs(hero))
+      mm.add('(prefers-reduced-motion: no-preference)', (context) => animateSvgs(hero, context, motionLevel()))
     },
     { scope: hero, dependencies: [doc], revertOnUpdate: true },
   )
