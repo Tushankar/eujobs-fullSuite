@@ -348,7 +348,7 @@ section.panel {
 .rowAgo {
   font-size: 12px;
   white-space: nowrap;
-  color: light-dark(#777c84, var(--muted-foreground));
+  color: light-dark(#6b7078, var(--muted-foreground));
 }
 
 /* ---------- The open job ---------- */
@@ -570,7 +570,7 @@ section.panel {
   border: 1px solid light-dark(#eef0f3, var(--border));
   border-radius: 20px;
   text-align: center;
-  color: light-dark(#777c84, var(--muted-foreground));
+  color: light-dark(#6b7078, var(--muted-foreground));
 }
 
 .emptyTitle {

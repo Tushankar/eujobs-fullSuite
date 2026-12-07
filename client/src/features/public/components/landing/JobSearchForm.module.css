@@ -122,7 +122,7 @@
   flex-shrink: 0;
   font-size: 12px;
   white-space: nowrap;
-  color: light-dark(#777c84, var(--muted-foreground));
+  color: light-dark(#6b7078, var(--muted-foreground));
 }
 
 .status {

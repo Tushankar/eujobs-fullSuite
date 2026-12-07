@@ -86,6 +86,47 @@ function useHeroMotion(scope) {
   )
 }
 
+/**
+ * Runs `jobs` in short slices while the browser is idle (owner 2026-12-07, option 3: PageSpeed counted the whole
+ * landing setup as one long task). Each slice does every start-state write first, then the scroll triggers (which
+ * measure the page), so a slice lays the page out once. The first scroll runs whatever is left at once, before that
+ * frame is painted, so no section ever shows before its start state is set. Returns a cancel.
+ */
+function inIdleSlices(context, jobs) {
+  let next = 0
+  let handle = null
+  const idle = window.requestIdleCallback ?? ((run) => setTimeout(() => run({ timeRemaining: () => 8 }), 1))
+  const cancelIdle = window.cancelIdleCallback ?? clearTimeout
+  const runSlice = (budget) => {
+    const started = performance.now()
+    const triggers = []
+    context.add(() => {
+      while (next < jobs.length && (budget === Infinity || performance.now() - started < budget)) triggers.push(jobs[next++]())
+      triggers.forEach((make) => make())
+    })
+  }
+  const finish = () => {
+    window.removeEventListener('scroll', finish)
+    if (handle !== null) cancelIdle(handle)
+    handle = null
+    runSlice(Infinity)
+  }
+  const schedule = () => {
+    handle = idle((deadline) => {
+      runSlice(Math.min(10, Math.max(4, deadline.timeRemaining())))
+      if (next < jobs.length) schedule()
+      else finish()
+    })
+  }
+  if (!jobs.length) return () => {}
+  window.addEventListener('scroll', finish, { passive: true })
+  schedule()
+  return () => {
+    window.removeEventListener('scroll', finish)
+    if (handle !== null) cancelIdle(handle)
+  }
+}
+
 /** Scroll reveals; re-run once the live jobs and FAQs are in the page (`ready`). */
 function useScrollReveals(scope, ready) {
   useGSAP(
@@ -95,38 +136,67 @@ function useScrollReveals(scope, ready) {
       const mm = gsap.matchMedia()
       mm.add(CONDITIONS, (context) => {
         const move = context.conditions.reduce ? 0 : 1
-        // In three passes: read what is displayed, write every start state, then make the scroll triggers (they measure
-        // the page). Mixed, the browser laid the whole page out again for each element (perf 2026-12-07).
-        const groups = q('[data-stagger]').map((group) => gsap.utils.toArray(group.children).filter(rendered))
+        // Reads first: what is displayed and how far down each target sits. Mixed with the writes, the browser laid
+        // the whole page out again for each element (perf 2026-12-07).
+        const reach = window.innerHeight * 2
+        const near = (element) => element.getBoundingClientRect().top < reach
+        const targets = (selector) => q(selector).map((element) => ({ element, near: near(element) }))
+        const groups = q('[data-stagger]').map((group) => {
+          const items = gsap.utils.toArray(group.children).filter(rendered)
+          return { items, near: near(group) }
+        })
+        const reveals = targets('[data-reveal]')
+        const wipes = targets('[data-wipe]')
+        const zooms = move ? targets('[data-zoom]') : []
 
-        const plays = []
-        const playAt = (trigger, start, tween) => plays.push({ trigger, start, once: true, onEnter: () => tween.play() })
-        q('[data-reveal]').forEach((element) => {
-          playAt(element, 'top 97%', gsap.from(element.children, { y: 36 * move, opacity: 0, stagger: 0.12, duration: 0.9, ease, paused: true }))
-        })
-        groups.forEach((items) => gsap.set(items, { y: 40 * move, opacity: 0 }))
-        q('[data-wipe]').forEach((element) => {
-          const wipe = move
-            ? gsap.fromTo(element, { clipPath: 'inset(0% 0% 100% 0% round 14px)' }, { clipPath: 'inset(0% 0% 0% 0% round 14px)', duration: 1.2, ease: 'power4.out', paused: true })
-            : gsap.from(element, { opacity: 0, duration: 0.8, paused: true })
-          playAt(element, 'top 85%', wipe)
-        })
-        if (move) {
-          q('[data-zoom]').forEach((element) => playAt(element, 'top 90%', gsap.from(element, { scale: 1.12, duration: 1.6, ease: 'power2.out', paused: true })))
-        }
+        // Each job writes its start state and hands back the scroll trigger to make once the slice's writes are done.
+        const playAt = (trigger, start, tween) => () => ScrollTrigger.create({ trigger, start, once: true, onEnter: () => tween.play() })
+        const jobs = [
+          ...reveals.map(({ element, near: isNear }) => ({
+            near: isNear,
+            run: () => playAt(element, 'top 97%', gsap.from(element.children, { y: 36 * move, opacity: 0, stagger: 0.12, duration: 0.9, ease, paused: true })),
+          })),
+          ...groups.map(({ items, near: isNear }) => ({
+            near: isNear,
+            run: () => {
+              gsap.set(items, { y: 40 * move, opacity: 0 })
+              return () =>
+                ScrollTrigger.batch(items, {
+                  start: 'top 97%',
+                  once: true,
+                  onEnter: (batch) => gsap.to(batch, { y: 0, opacity: 1, stagger: 0.08, duration: 0.8, ease, overwrite: true }),
+                })
+            },
+          })),
+          ...wipes.map(({ element, near: isNear }) => ({
+            near: isNear,
+            run: () => {
+              const wipe = move
+                ? gsap.fromTo(element, { clipPath: 'inset(0% 0% 100% 0% round 14px)' }, { clipPath: 'inset(0% 0% 0% 0% round 14px)', duration: 1.2, ease: 'power4.out', paused: true })
+                : gsap.from(element, { opacity: 0, duration: 0.8, paused: true })
+              return playAt(element, 'top 85%', wipe)
+            },
+          })),
+          ...zooms.map(({ element, near: isNear }) => ({
+            near: isNear,
+            run: () => playAt(element, 'top 90%', gsap.from(element, { scale: 1.12, duration: 1.6, ease: 'power2.out', paused: true })),
+          })),
+        ]
+
+        // On screen or within a screen of it: now, exactly as before. Further down: in idle slices (owner 2026-12-07).
+        const now = jobs.filter((job) => job.near).map((job) => job.run())
         // 2026-11-13: the decorative SVGs draw in, pulse and drift (svgMotion.js).
         const removeSvgMotion = move ? animateSvgs(scope, context, motionLevel()) : undefined
-
-        plays.forEach((trigger) => ScrollTrigger.create(trigger))
-        groups.forEach((items) => {
-          ScrollTrigger.batch(items, {
-            start: 'top 97%',
-            once: true,
-            onEnter: (batch) => gsap.to(batch, { y: 0, opacity: 1, stagger: 0.08, duration: 0.8, ease, overwrite: true }),
-          })
-        })
+        now.forEach((make) => make())
         ScrollTrigger.refresh()
-        return removeSvgMotion
+        const cancelLater = inIdleSlices(
+          context,
+          jobs.filter((job) => !job.near).map((job) => job.run),
+        )
+        return () => {
+          cancelLater()
+          removeSvgMotion?.()
+        }
       })
     },
     { scope, dependencies: [ready], revertOnUpdate: true },

@@ -52,7 +52,7 @@
   margin: 10px 0 0;
   font-size: 13px;
   line-height: 19.2px;
-  color: light-dark(#777c84, var(--muted-foreground));
+  color: light-dark(#6b7078, var(--muted-foreground));
 }
 
 /* Pill with a round arrow badge (Login, Let's Get Started, Join Now) */
@@ -489,7 +489,7 @@
   font-weight: 700;
   line-height: 15px;
   text-transform: uppercase;
-  color: light-dark(#777e8b, var(--muted-foreground));
+  color: light-dark(#6b7280, var(--muted-foreground));
 }
 
 /* A slow marquee (GSAP) inside a window with soft edges; the set is rendered twice for a seamless loop. */
@@ -834,14 +834,14 @@
   margin: 3px 0 0;
   font-size: 12px;
   line-height: 15px;
-  color: light-dark(#777c84, var(--muted-foreground));
+  color: light-dark(#6b7078, var(--muted-foreground));
 }
 
 .jobAgo {
   flex-shrink: 0;
   font-size: 11px;
   line-height: 13.5px;
-  color: light-dark(#8c9199, var(--muted-foreground));
+  color: light-dark(#70757d, var(--muted-foreground));
 }
 
 .jobTags {
@@ -1343,7 +1343,7 @@
   min-width: 36px;
   font-size: 12px;
   text-align: center;
-  color: light-dark(#777c84, var(--muted-foreground));
+  color: light-dark(#6b7078, var(--muted-foreground));
 }
 
 .roundButton {
@@ -1439,7 +1439,7 @@
 .reviewTitle {
   font-size: 12px;
   line-height: 16px;
-  color: light-dark(#777c84, var(--muted-foreground));
+  color: light-dark(#6b7078, var(--muted-foreground));
 }
 
 /* ---------- Latest blogs (396:14813) ---------- */
@@ -1641,7 +1641,7 @@
   margin: 8px 18px 0;
   font-size: 12px;
   line-height: 16px;
-  color: light-dark(#777c84, var(--muted-foreground));
+  color: light-dark(#6b7078, var(--muted-foreground));
 }
 
 .newsletterError {
@@ -2496,7 +2496,7 @@
 .sectorCount {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-  color: light-dark(#777c84, var(--muted-foreground));
+  color: light-dark(#6b7078, var(--muted-foreground));
 }
 
 .sectorChevron {
