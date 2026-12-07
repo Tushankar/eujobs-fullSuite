@@ -1628,9 +1628,11 @@
 }
 
 /* Chrome paints autofilled inputs with its own square tint; cover it with the pill's own background (rounded to
-   match) so an autofilled email looks the same as a typed one. */
+   match) so an autofilled email looks the same as a typed one. The very long transition also holds back Chrome's
+   own !important tint, in case the cover is ever not painted. */
 .newsletterField input:-webkit-autofill {
   border-radius: 999px;
+  transition: background-color 600000s 0s;
   box-shadow: 0 0 0 100px light-dark(#fff, var(--card)) inset;
   -webkit-text-fill-color: light-dark(#161719, var(--foreground));
   caret-color: light-dark(#161719, var(--foreground));
