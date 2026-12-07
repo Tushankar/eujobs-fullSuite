@@ -13,6 +13,15 @@
   },
   "picker": {
     "label": "Compare with a role",
+    "comparing": "Comparing",
+    "you": "Your profile",
+    "youCaption": "Skills, experience and courses",
+    "vs": "vs",
+    "change": "Change role",
+    "viewJob": "View job",
+    "search": "Search by job title or company",
+    "current": "Comparing now",
+    "noMatch": "No roles match “{{query}}”.",
     "meta": "{{company}} · {{mode}}",
     "noneTitle": "No roles to compare yet",
     "noneText": "Save a job or add skills to your profile, and the roles that fit you show up here to compare."

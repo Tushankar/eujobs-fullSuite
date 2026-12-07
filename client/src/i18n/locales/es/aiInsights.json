@@ -13,6 +13,15 @@
   },
   "picker": {
     "label": "Comparar con un puesto",
+    "comparing": "Comparando",
+    "you": "Tu perfil",
+    "youCaption": "Habilidades, experiencia y cursos",
+    "vs": "vs",
+    "change": "Cambiar puesto",
+    "viewJob": "Ver oferta",
+    "search": "Buscar por puesto o empresa",
+    "current": "Comparando ahora",
+    "noMatch": "Ningún puesto coincide con «{{query}}».",
     "meta": "{{company}} · {{mode}}",
     "noneTitle": "Aún no hay puestos para comparar",
     "noneText": "Guarda una oferta o añade habilidades a tu perfil y aquí aparecerán los puestos que encajan contigo para compararlos."

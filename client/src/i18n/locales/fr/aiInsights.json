@@ -13,6 +13,15 @@
   },
   "picker": {
     "label": "Comparer avec un poste",
+    "comparing": "Comparaison",
+    "you": "Votre profil",
+    "youCaption": "Compétences, expérience et formations",
+    "vs": "vs",
+    "change": "Changer de poste",
+    "viewJob": "Voir l’offre",
+    "search": "Rechercher par poste ou entreprise",
+    "current": "Comparé en ce moment",
+    "noMatch": "Aucun poste ne correspond à « {{query}} ».",
     "meta": "{{company}} · {{mode}}",
     "noneTitle": "Aucun poste à comparer pour l’instant",
     "noneText": "Enregistrez une offre ou ajoutez des compétences à votre profil : les postes qui vous correspondent apparaîtront ici pour être comparés."
