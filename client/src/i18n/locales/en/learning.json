@@ -119,7 +119,14 @@
     "time": "Estimated time",
     "designedFor": "Designed for",
     "accountabilityTitle": "Learning with accountability",
-    "accountabilityText": "Completion supports professional development. It does not replace organisational policy, legal advice, or human review of hiring decisions."
+    "accountabilityText": "Completion supports professional development. It does not replace organisational policy, legal advice, or human review of hiring decisions.",
+    "sectionsLabel": "Course sections",
+    "sectionOverview": "Overview",
+    "sectionCurriculum": "Curriculum",
+    "sectionFinish": "Quiz & certificate",
+    "seeCurriculum": "See curriculum",
+    "playPreview": "Play the free preview",
+    "noPreviewNeeded": "No purchase is needed for the preview."
   },
   "library": {
     "eyebrow": "Recruiter academy",

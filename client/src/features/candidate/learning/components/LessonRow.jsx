@@ -1,10 +1,13 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { Check, CirclePlay, LockKeyhole } from 'lucide-react'
+import { BookOpen, Check, CirclePlay, FileText, Link2, LockKeyhole } from 'lucide-react'
 import { Icon } from '@/components/ui'
 import PillBadge from '@/components/common/PillBadge.jsx'
 import { cx } from '@/utils/cx.js'
 import styles from './LessonRow.module.css'
+
+// 2026-12-07 (course page option C): an open row shows what kind of lesson it is.
+const TYPE_ICONS = { video: CirclePlay, text: BookOpen, document: FileText, link: Link2 }
 
 /**
  * A row of the curriculum (M-099: no manual "Mark complete"). `state` is the server's: done, open (enrolled, or a
@@ -17,7 +20,7 @@ export default function LessonRow({ lesson, title, subtitle, to }) {
   const content = (
     <>
       <span className={cx(styles.circle, !locked && styles.open, done && styles.done)}>
-        <Icon as={locked ? LockKeyhole : done ? Check : CirclePlay} size={15} />
+        <Icon as={locked ? LockKeyhole : done ? Check : (TYPE_ICONS[lesson.type] ?? CirclePlay)} size={15} />
       </span>
       <span className={styles.text}>
         <span className={styles.title}>{title}</span>

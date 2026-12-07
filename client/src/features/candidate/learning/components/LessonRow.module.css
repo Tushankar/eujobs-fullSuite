@@ -16,8 +16,10 @@
   background: var(--muted);
 }
 
-.locked {
-  opacity: 0.4;
+/* 2026-12-07: locked rows stay readable (the old 40% opacity failed contrast, most of all in dark mode); the lock and
+   the muted state say they are closed. */
+.locked .title {
+  color: var(--muted-foreground);
 }
 
 .circle {

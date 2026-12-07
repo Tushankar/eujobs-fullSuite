@@ -128,7 +128,14 @@
     "time": "Durée estimée",
     "designedFor": "Public visé",
     "accountabilityTitle": "Se former de manière responsable",
-    "accountabilityText": "L’achèvement soutient le développement professionnel. Il ne remplace ni la politique de l’organisation, ni un conseil juridique, ni l’examen humain des décisions d’embauche."
+    "accountabilityText": "L’achèvement soutient le développement professionnel. Il ne remplace ni la politique de l’organisation, ni un conseil juridique, ni l’examen humain des décisions d’embauche.",
+    "sectionsLabel": "Sections du cours",
+    "sectionOverview": "Aperçu",
+    "sectionCurriculum": "Programme",
+    "sectionFinish": "Quiz et certificat",
+    "seeCurriculum": "Voir le programme",
+    "playPreview": "Lire l’aperçu gratuit",
+    "noPreviewNeeded": "Aucun achat n’est nécessaire pour l’aperçu."
   },
   "library": {
     "eyebrow": "Académie des recruteurs",

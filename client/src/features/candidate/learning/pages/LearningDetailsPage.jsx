@@ -1,10 +1,11 @@
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, BookOpen, Check, CirclePlay, GraduationCap, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, Check, CirclePlay, GraduationCap, ShieldCheck } from 'lucide-react'
 import { Button, Icon, Panel, Skeleton, SkeletonRegion } from '@/components/ui'
 import EmptyState from '@/components/common/EmptyState.jsx'
-import PageTitle from '@/components/common/PageTitle.jsx'
 import PillBadge from '@/components/common/PillBadge.jsx'
+import { cx } from '@/utils/cx.js'
 import { useFormat } from '@/lib/preferences.js'
 import { useGetCourseQuery } from '@/features/learning/api.js'
 import CourseAction from '@/features/learning/components/CourseAction.jsx'
@@ -16,8 +17,37 @@ import styles from './LearningDetailsPage.module.css'
 import { useMarkSeen } from '@/features/notifications/api.js'
 
 const BASE = '/candidate/learning'
+const SECTIONS = [
+  { id: 'course-overview', key: 'sectionOverview' },
+  { id: 'course-curriculum', key: 'sectionCurriculum' },
+  { id: 'course-finish', key: 'sectionFinish' },
+]
 
-/** Course details: the free preview lesson (M-106), outcomes, curriculum states, price or enrolment, and progress. */
+/** The section in view, for the section bar: the last one whose top has passed the upper third of the window. */
+function useActiveSection(ready) {
+  const [active, setActive] = useState(SECTIONS[0].id)
+  useEffect(() => {
+    if (!ready) return undefined
+    const elements = SECTIONS.map(({ id }) => document.getElementById(id)).filter(Boolean)
+    const observer = new IntersectionObserver(
+      () => {
+        const line = window.innerHeight / 3
+        const passed = elements.filter((element) => element.getBoundingClientRect().top <= line)
+        setActive((passed.at(-1) ?? elements[0])?.id ?? SECTIONS[0].id)
+      },
+      { threshold: [0, 0.25, 0.5, 0.75, 1], rootMargin: '0px 0px -40% 0px' },
+    )
+    elements.forEach((element) => observer.observe(element))
+    return () => observer.disconnect()
+  }, [ready])
+  return active
+}
+
+/**
+ * Course details, 2026-12-07 redesign (canvas option C): a hero with the course, its cover, the price or progress and
+ * the main action; a sticky bar for the Overview, Curriculum and Quiz & certificate sections below. Keeps the free
+ * preview lesson (M-106), curriculum states, price or enrolment and progress.
+ */
 export default function LearningDetailsPage() {
   const { t } = useTranslation('learning')
   const format = useFormat()
@@ -26,6 +56,7 @@ export default function LearningDetailsPage() {
   // P11b-Q10: opening this item marks its notifications read.
   useMarkSeen('course', courseId)
   const { data: course, isError, isLoading } = useGetCourseQuery(courseId)
+  const active = useActiveSection(Boolean(course))
 
   const back = (
     <Link to={BASE} className={styles.back}>
@@ -56,200 +87,198 @@ export default function LearningDetailsPage() {
     )
   }
 
-  const preview = !course.enrollment && course.curriculum.find((lesson) => lesson.isPreview)
+  const { enrollment } = course
+  const preview = !enrollment && course.curriculum.find((lesson) => lesson.isPreview)
   const percent = text.progress(course)
   const lessonPath = (lesson) => `${BASE}/${course.id}/lessons/${lesson.id}`
+  const passMark = format.number(course.quiz.passMark / 100, { style: 'percent' })
+  const lessonMeta = (lesson) =>
+    [t(`enums:lessonType.${lesson.type}`), lesson.durationSec && format.duration(lesson.durationSec), lesson.contentLanguage && format.languageName(lesson.contentLanguage)]
+      .filter(Boolean)
+      .join(' · ')
 
   return (
     <>
       {back}
-      <PageTitle
-        eyebrow={`${course.category} · ${text.level(course)}`}
-        title={course.title}
-        description={course.summary}
-        actions={course.enrollment?.completedAt ? <PillBadge tone="success">{t('details.completed')}</PillBadge> : course.enrollment ? <PillBadge tone="warning">{t('card.enrolled')}</PillBadge> : null}
-      />
 
-      <div className={styles.layout}>
-        <div className={`${styles.main} sticky-side`}>
-          {preview && (
-            <section className={styles.hero} aria-labelledby="intro-heading">
-              <div className={styles.heroTop}>
-                <PillBadge tone="info">{t('details.previewBadge', { duration: format.duration(preview.durationSec ?? 60) })}</PillBadge>
-                <Icon as={BookOpen} size={22} />
+      <section className={styles.hero} aria-labelledby="course-title">
+        <div className={styles.heroText}>
+          <p className={styles.kicker}>{[course.category, text.level(course)].filter(Boolean).join(' · ')}</p>
+          <div className={styles.titleRow}>
+            <h1 className={styles.title} id="course-title">
+              {course.title}
+            </h1>
+            {enrollment?.completedAt ? <PillBadge tone="success">{t('details.completed')}</PillBadge> : enrollment ? <PillBadge tone="warning">{t('card.enrolled')}</PillBadge> : null}
+          </div>
+          {course.summary && <p className={styles.summary}>{course.summary}</p>}
+          <ul className={styles.included}>
+            {text.included(course).map((item) => (
+              <li key={item}>
+                <Icon as={Check} size={13} />
+                {item}
+              </li>
+            ))}
+          </ul>
+
+          {enrollment ? (
+            <div className={styles.progress}>
+              <div className={styles.progressHead}>
+                <span className={styles.progressTitle}>{t('details.progressTitle')}</span>
+                <span className={styles.percent}>{format.number(percent / 100, { style: 'percent' })}</span>
               </div>
-              <h2 className={styles.heroTitle} id="intro-heading">
-                {t('details.previewTitle')}
-              </h2>
-              <p className={styles.heroText}>{t('details.previewText', { lesson: preview.title })}</p>
-              <Button as={Link} to={lessonPath(preview)} leftIcon={<Icon as={CirclePlay} size={15} />} data-open-preview>
-                {t('details.previewButton')}
-              </Button>
-            </section>
-          )}
-
-          <Panel padding={24}>
-            <h2 className={styles.sectionTitle}>{t('details.outcomesTitle')}</h2>
-            <p className={styles.sectionLead}>{t('details.outcomesLead')}</p>
-            <ol className={styles.outcomes}>
-              {course.outcomes.map((outcome, index) => (
-                <li key={outcome} className={styles.outcome}>
-                  <span className={styles.outcomeNumber}>{index + 1}</span>
-                  <p>{outcome}</p>
-                </li>
-              ))}
-            </ol>
-          </Panel>
-
-          <Panel padding={24}>
-            <h2 className={styles.sectionTitle}>{t('details.curriculumTitle')}</h2>
-            <p className={styles.sectionLead}>{t('details.curriculumLead', { count: course.lessons, duration: text.duration(course) })}</p>
-            <div className={styles.lessons}>
-              {course.curriculum.map((lesson, index) => (
-                <LessonRow
-                  key={lesson.id}
-                  lesson={lesson}
-                  to={lessonPath(lesson)}
-                  title={`${index + 1}. ${lesson.title}`}
-                  subtitle={[t(`enums:lessonType.${lesson.type}`), lesson.durationSec && format.duration(lesson.durationSec)].filter(Boolean).join(' · ')}
-                />
-              ))}
-            </div>
-          </Panel>
-
-          <Panel padding={24}>
-            <h2 className={styles.sectionTitle}>{t('details.aboutTitle')}</h2>
-            <Translatable source={{ entity: 'course', id: course.id, field: 'about' }} texts={[course.about]}>
-              {([about]) => <p className={styles.about}>{about}</p>}
-            </Translatable>
-            <ul className={styles.tags}>
-              <li>
-                <PillBadge>{text.level(course)}</PillBadge>
-              </li>
-              <li>
-                <PillBadge>{text.duration(course)}</PillBadge>
-              </li>
-              <li>
-                <PillBadge>{t('details.lessonCount', { count: course.lessons })}</PillBadge>
-              </li>
-              <li>
-                <PillBadge tone="accent">{course.category}</PillBadge>
-              </li>
-            </ul>
-          </Panel>
-        </div>
-
-        <aside className={`${styles.side} sticky-side`}>
-          <Panel padding={24}>
-            <p className={styles.priceLabel}>{text.priceLabel(course)}</p>
-            <p className={styles.price} data-course-price>
-              {text.price(course)}
-            </p>
-            <p className={styles.access}>{text.access(course)}</p>
-            <ul className={styles.included}>
-              {text.included(course).map((item) => (
-                <li key={item}>
-                  <Icon as={Check} size={13} />
-                  {item}
-                </li>
-              ))}
-            </ul>
-            <CourseAction course={course} />
-          </Panel>
-
-          <QuizCard course={course} />
-
-          {course.enrollment && (
-            <Panel padding={24}>
-              <h2 className={styles.sectionTitle}>{t('details.progressTitle')}</h2>
-              <p className={styles.percent}>{format.number(percent / 100, { style: 'percent' })}</p>
               <div className={styles.track} role="progressbar" aria-label={t('details.progressLabel')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
                 <span className={styles.fill} style={{ width: `${percent}%` }} />
               </div>
               <p className={styles.progressText} aria-live="polite">
-                {t('details.progressText', { done: course.enrollment.lessonsDone, total: course.lessons })}
+                {t('details.progressText', { done: enrollment.lessonsDone, total: course.lessons })}
               </p>
-            </Panel>
+            </div>
+          ) : (
+            <div className={styles.priceRow}>
+              <span className={styles.priceLabel}>{text.priceLabel(course)}</span>
+              <span className={styles.price} data-course-price>
+                {text.price(course)}
+              </span>
+              <span className={styles.access}>{text.access(course)}</span>
+            </div>
           )}
 
-          <section className={styles.evidence}>
-            <Icon as={ShieldCheck} size={21} className={styles.evidenceIcon} />
-            <h2 className={styles.evidenceTitle}>{t('details.evidenceTitle')}</h2>
-            <p className={styles.evidenceText}>{t('details.evidenceText')}</p>
-          </section>
-        </aside>
-      </div>
+          <div className={styles.actions}>
+            <CourseAction course={course} fullWidth={false} />
+            {preview && (
+              <Button as={Link} to={lessonPath(preview)} variant="secondary" leftIcon={<Icon as={CirclePlay} size={15} />} data-open-preview>
+                {t('details.previewButton')}
+              </Button>
+            )}
+            <Button as="a" href="#course-curriculum" variant="ghost">
+              {t('details.seeCurriculum')}
+            </Button>
+          </div>
+          {preview && <p className={styles.note}>{t('details.noPreviewNeeded')}</p>}
+        </div>
+
+        <div className={styles.cover}>
+          {course.coverUrl ? <img src={course.coverUrl} alt="" className={styles.coverImage} /> : <Icon as={GraduationCap} size={40} className={styles.coverIcon} />}
+          {preview?.type === 'video' && (
+            <Link to={lessonPath(preview)} className={styles.play} aria-label={t('details.playPreview')}>
+              <Icon as={CirclePlay} size={26} />
+            </Link>
+          )}
+        </div>
+      </section>
+
+      <nav className={styles.sections} aria-label={t('details.sectionsLabel')}>
+        {SECTIONS.map((section) => (
+          <a key={section.id} href={`#${section.id}`} className={cx(styles.sectionLink, active === section.id && styles.sectionActive)} aria-current={active === section.id ? 'true' : undefined}>
+            {t(`details.${section.key}`)}
+          </a>
+        ))}
+      </nav>
+
+      <section id="course-overview" className={styles.section} aria-labelledby="course-outcomes">
+        <h2 className={styles.sectionTitle} id="course-outcomes">
+          {t('details.outcomesTitle')}
+        </h2>
+        <p className={styles.sectionLead}>{t('details.outcomesLead')}</p>
+        <ol className={styles.outcomes}>
+          {course.outcomes.map((outcome, index) => (
+            <li key={outcome} className={styles.outcome}>
+              <span className={styles.outcomeNumber}>{String(index + 1).padStart(2, '0')}</span>
+              <p>{outcome}</p>
+            </li>
+          ))}
+        </ol>
+        {course.about && (
+          <Panel padding={24} className={styles.aboutPanel}>
+            <h3 className={styles.subTitle}>{t('details.aboutTitle')}</h3>
+            <Translatable source={{ entity: 'course', id: course.id, field: 'about' }} texts={[course.about]}>
+              {([about]) => <p className={styles.about}>{about}</p>}
+            </Translatable>
+            {course.skillTags.length > 0 && (
+              <ul className={styles.tags}>
+                {course.skillTags.map((skill) => (
+                  <li key={skill}>
+                    <PillBadge>{skill}</PillBadge>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        )}
+      </section>
+
+      <section id="course-curriculum" className={styles.section} aria-labelledby="course-curriculum-title">
+        <div className={styles.sectionHead}>
+          <h2 className={styles.sectionTitle} id="course-curriculum-title">
+            {t('details.curriculumTitle')}
+          </h2>
+          <p className={styles.sectionLead}>{t('details.curriculumLead', { count: course.lessons, duration: text.duration(course) })}</p>
+        </div>
+        <div className={styles.lessons}>
+          {course.curriculum.map((lesson, index) => (
+            <LessonRow key={lesson.id} lesson={lesson} to={lessonPath(lesson)} title={`${index + 1}. ${lesson.title}`} subtitle={lessonMeta(lesson)} />
+          ))}
+        </div>
+      </section>
+
+      <section id="course-finish" className={cx(styles.section, styles.finish)} aria-label={t('details.sectionFinish')}>
+        {enrollment ? (
+          <QuizCard course={course} />
+        ) : (
+          <Panel padding={24}>
+            <h2 className={styles.subTitle}>{t('quiz.title')}</h2>
+            <p className={styles.cardText}>{t('quiz.description', { count: course.quiz.questions, passMark })}</p>
+            <p className={styles.cardText}>{t('quiz.lockedText')}</p>
+          </Panel>
+        )}
+        <section className={styles.evidence}>
+          <Icon as={ShieldCheck} size={21} className={styles.evidenceIcon} />
+          <h2 className={styles.subTitle}>{t('details.evidenceTitle')}</h2>
+          <p className={styles.cardText}>{t('details.evidenceText')}</p>
+        </section>
+      </section>
     </>
   )
 }
 
-/** The course page while it loads: the real section headings, placeholders for the course's own text. */
+/** The course page while it loads: the hero and section shapes, the real section headings. */
 function CourseSkeleton() {
   const { t } = useTranslation('learning')
   return (
     <>
-      <PageTitle eyebrow={<Skeleton width={140} height={8} />} title={<Skeleton width={420} height={24} />} description={<Skeleton width={420} />} />
-      <div className={styles.layout}>
-        <SkeletonRegion className={styles.main}>
-          <Panel padding={24}>
-            <h2 className={styles.sectionTitle}>{t('details.outcomesTitle')}</h2>
-            <p className={styles.sectionLead}>{t('details.outcomesLead')}</p>
-            <ol className={styles.outcomes}>
-              {[0, 1, 2].map((index) => (
-                <li key={index} className={styles.outcome}>
-                  <span className={styles.outcomeNumber}>{index + 1}</span>
-                  <div className={styles.outcomeSkeleton}>
-                    <Skeleton />
-                    <Skeleton />
-                    <Skeleton width="60%" />
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </Panel>
-          <Panel padding={24}>
-            <h2 className={styles.sectionTitle}>{t('details.curriculumTitle')}</h2>
-            <p className={styles.sectionLead}>
-              <Skeleton width={140} height={8} />
-            </p>
-            <div className={styles.lessons}>
-              {[220, 200, 240].map((width) => (
-                <div key={width} className={styles.lessonSkeleton}>
-                  <Skeleton shape="circle" width={36} height={36} />
-                  <div className={styles.outcomeSkeleton}>
-                    <Skeleton width={width} height={12} />
-                    <Skeleton width={80} height={8} />
-                  </div>
-                  <Skeleton width={48} />
-                </div>
-              ))}
-            </div>
-          </Panel>
-        </SkeletonRegion>
-        <aside className={`${styles.side} sticky-side`}>
-          <Panel padding={24}>
-            <p className={styles.priceLabel}>{t('price.label')}</p>
-            <p className={styles.price}>
-              <Skeleton width={96} height={28} />
-            </p>
-            <p className={styles.access}>
-              <Skeleton width={140} height={8} />
-            </p>
-            <div className={styles.included}>
+      <SkeletonRegion className={styles.hero}>
+        <div className={styles.heroText}>
+          <Skeleton width={160} height={10} />
+          <Skeleton width="80%" height={28} />
+          <Skeleton width="90%" />
+          <Skeleton width="60%" />
+          <Skeleton shape="pill" width={150} height={40} />
+        </div>
+        <div className={styles.cover} />
+      </SkeletonRegion>
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>{t('details.outcomesTitle')}</h2>
+        <SkeletonRegion className={styles.outcomes}>
+          {[0, 1, 2].map((index) => (
+            <div key={index} className={styles.outcome}>
+              <Skeleton width={24} height={12} />
+              <Skeleton />
               <Skeleton width="70%" />
-              <Skeleton width="60%" />
-              <Skeleton width="75%" />
-              <Skeleton width="65%" />
             </div>
-            <Skeleton shape="pill" width="100%" height={40} />
-          </Panel>
-          <section className={styles.evidence}>
-            <Icon as={ShieldCheck} size={21} className={styles.evidenceIcon} />
-            <h2 className={styles.evidenceTitle}>{t('details.evidenceTitle')}</h2>
-            <p className={styles.evidenceText}>{t('details.evidenceText')}</p>
-          </section>
-        </aside>
-      </div>
+          ))}
+        </SkeletonRegion>
+      </section>
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>{t('details.curriculumTitle')}</h2>
+        <SkeletonRegion className={styles.lessons}>
+          {[220, 200, 240].map((width) => (
+            <div key={width} className={styles.lessonSkeleton}>
+              <Skeleton shape="circle" width={36} height={36} />
+              <Skeleton width={width} height={12} />
+            </div>
+          ))}
+        </SkeletonRegion>
+      </section>
     </>
   )
 }

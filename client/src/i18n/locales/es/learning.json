@@ -128,7 +128,14 @@
     "time": "Tiempo estimado",
     "designedFor": "Dirigido a",
     "accountabilityTitle": "Formación con responsabilidad",
-    "accountabilityText": "Completar un curso favorece el desarrollo profesional. No sustituye a la política de la organización, al asesoramiento jurídico ni a la revisión humana de las decisiones de contratación."
+    "accountabilityText": "Completar un curso favorece el desarrollo profesional. No sustituye a la política de la organización, al asesoramiento jurídico ni a la revisión humana de las decisiones de contratación.",
+    "sectionsLabel": "Secciones del curso",
+    "sectionOverview": "Resumen",
+    "sectionCurriculum": "Temario",
+    "sectionFinish": "Prueba y certificado",
+    "seeCurriculum": "Ver temario",
+    "playPreview": "Ver la vista previa gratuita",
+    "noPreviewNeeded": "No hace falta comprar para ver la vista previa."
   },
   "library": {
     "eyebrow": "Academia para reclutadores",
