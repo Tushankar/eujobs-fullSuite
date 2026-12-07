@@ -36,10 +36,42 @@ function stylesOf(shapes) {
   })
 }
 
+/**
+ * DrawSVG measures each shape (getBBox, getTotalLength) as its tween is made, right after the previous tween wrote a
+ * dash style, so every shape cost a full layout (perf 2026-12-07: PageSpeed "forced reflow"). This measures them all in
+ * one pass, before anything is written, and hands DrawSVG those values. A dash style never changes a shape's geometry,
+ * so they are the numbers it would get itself. `give` copies a measured shape's values to its clones (the pulses).
+ * The returned function puts the shapes' own methods back; a tween made after that simply measures again.
+ */
+function measureAll(shapes, give = []) {
+  const done = []
+  const lend = (shape, box, length) => {
+    shape.getBBox = () => box
+    shape.getTotalLength = () => length
+    done.push(shape)
+  }
+  const values = new Map()
+  for (const shape of shapes) {
+    try {
+      values.set(shape, [shape.getBBox(), shape.getTotalLength()])
+    } catch {
+      // Not measurable here (Firefox throws for hidden shapes): DrawSVG measures it itself, as before.
+    }
+  }
+  values.forEach(([box, length], shape) => lend(shape, box, length))
+  give.forEach(([clone, source]) => values.has(source) && lend(clone, ...values.get(source)))
+  return () =>
+    done.forEach((shape) => {
+      delete shape.getBBox
+      delete shape.getTotalLength
+    })
+}
+
 /** A timeline that outlines every shape, then fills the filled ones; it plays when `trigger` scrolls in. */
 function traceIn(root, { trigger = root, amount = 1.4, duration = 1.1, delay = 0 } = {}) {
   const shapes = stylesOf(shapesOf(root))
   if (!shapes.length) return null
+  const release = measureAll(shapes.map(({ shape }) => shape))
   const filled = shapes.filter(({ stroke }) => !painted(stroke))
   filled.forEach(({ shape, fill }) => gsap.set(shape, { stroke: fill, strokeWidth: 0.9, fillOpacity: 0 }))
   const timeline = gsap.timeline({ delay, scrollTrigger: { trigger, start: 'top 88%', once: true } })
@@ -48,6 +80,7 @@ function traceIn(root, { trigger = root, amount = 1.4, duration = 1.1, delay = 0
     timeline.fromTo(shape, { drawSVG: '0%' }, { drawSVG: '100%', duration, ease: 'power2.inOut' }, at)
     if (!painted(stroke)) timeline.to(shape, { fillOpacity: 1, strokeWidth: 0, duration: 0.6, ease: 'power1.out' }, at + duration * 0.7)
   })
+  release()
   return timeline
 }
 
@@ -63,8 +96,13 @@ function pulses(root, loops, { count = 8, width = 1.6, start = 0, color = PULSE,
     .filter(([, length]) => length > 40)
     .sort((a, b) => b[1] - a[1])
     .slice(0, count)
-  return traces.map(([trace]) => {
-    const pulse = trace.cloneNode()
+  // Perf 2026-12-07: the copies share their trace's geometry; measured once up front instead of a layout per copy.
+  const pairs = traces.map(([trace]) => [trace.cloneNode(), trace])
+  const release = measureAll(
+    pairs.map(([, trace]) => trace),
+    pairs,
+  )
+  const made = pairs.map(([pulse, trace]) => {
     pulse.removeAttribute('id')
     pulse.setAttribute('fill', 'none')
     pulse.setAttribute('data-pulse', '')
@@ -74,6 +112,8 @@ function pulses(root, loops, { count = 8, width = 1.6, start = 0, color = PULSE,
     loops.add(root, gsap.fromTo(pulse, { drawSVG: '0% 7%' }, { drawSVG: '93% 100%', duration: random(1.6, 2.8), ease: 'none', repeat: -1, repeatDelay: random(0.6, 3.2), delay: start + random(0, 2.5) }))
     return pulse
   })
+  release()
+  return made
 }
 
 /**
@@ -97,12 +137,14 @@ export function animateSvgs(scope, context, level) {
     )
   }
   const sectionOf = (element) => element.closest('section') ?? element
+  // Perf 2026-12-07: every "is it displayed" check first; after the first write each one laid the page out again.
+  const litePatterns = lite ? q('[data-svg="pattern"], [data-svg="circuit"]').filter(rendered) : []
+  const orbits = q('[data-svg="orbit"]').filter(rendered)
+  const sparkles = q('[data-sparkle]').filter(rendered)
 
   if (lite) {
     // One fade for the whole drawing instead of a tween per shape.
-    q('[data-svg="pattern"], [data-svg="circuit"]')
-      .filter(rendered)
-      .forEach((element) => gsap.from(element, { opacity: 0, duration: 1.4, ease: 'power1.out', scrollTrigger: { trigger: sectionOf(element), start: 'top 88%', once: true } }))
+    litePatterns.forEach((element) => gsap.from(element, { opacity: 0, duration: 1.4, ease: 'power1.out', scrollTrigger: { trigger: sectionOf(element), start: 'top 88%', once: true } }))
   } else {
     // The drift moves the inner <svg>, so it never fights a wrapper's own motion (the hero pattern's parallax).
     q('[data-svg="pattern"]').forEach((element) =>
@@ -124,20 +166,22 @@ export function animateSvgs(scope, context, level) {
     )
   }
 
-  q('[data-svg="orbit"]')
-    .filter(rendered)
-    .forEach((element, index) => {
-      const line = shapesOf(element)
-      gsap.fromTo(line, { drawSVG: '0%' }, { drawSVG: '100%', duration: 1.6, ease: 'power2.inOut', delay: 1.1 + index * 0.25 })
-      added.push(...pulses(element, loops, { count: 1, width: 2.2, start: 2.8, color: '#fff', glow: '0 0 4px #fff' }))
-    })
+  orbits.forEach((element, index) => {
+    const line = shapesOf(element)
+    const release = measureAll(line)
+    gsap.fromTo(line, { drawSVG: '0%' }, { drawSVG: '100%', duration: 1.6, ease: 'power2.inOut', delay: 1.1 + index * 0.25 })
+    release()
+    added.push(...pulses(element, loops, { count: 1, width: 2.2, start: 2.8, color: '#fff', glow: '0 0 4px #fff' }))
+  })
 
   q('[data-svg="icon"]').forEach((element) =>
     later(element, () => {
       const lines = stylesOf(shapesOf(element))
         .filter(({ stroke }) => painted(stroke))
         .map(({ shape }) => shape)
+      const release = measureAll(lines)
       gsap.fromTo(lines, { drawSVG: '0%' }, { drawSVG: '100%', duration: 1.1, stagger: 0.12, ease: 'power2.inOut', scrollTrigger: { trigger: element, start: 'top 92%', once: true } })
+      release()
     }),
   )
 
@@ -153,11 +197,9 @@ export function animateSvgs(scope, context, level) {
     })
   }
 
-  q('[data-sparkle]')
-    .filter(rendered)
-    .forEach((sparkle, index) => {
-      loops.add(sparkle, gsap.to(sparkle, { scale: 1.25, rotation: index % 2 ? -18 : 18, transformOrigin: '50% 50%', duration: 2.2, ease: 'sine.inOut', repeat: -1, yoyo: true, delay: 1.4 + index * 0.5 }))
-    })
+  sparkles.forEach((sparkle, index) => {
+    loops.add(sparkle, gsap.to(sparkle, { scale: 1.25, rotation: index % 2 ? -18 : 18, transformOrigin: '50% 50%', duration: 2.2, ease: 'sine.inOut', repeat: -1, yoyo: true, delay: 1.4 + index * 0.5 }))
+  })
 
   // Pulses made after the trace-in sit outside the GSAP context, so their endless tweens are killed here too.
   return () => {
