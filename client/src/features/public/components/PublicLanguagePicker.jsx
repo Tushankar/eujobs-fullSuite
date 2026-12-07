@@ -107,7 +107,6 @@ export default function PublicLanguagePicker({ compact = false, className }) {
         ref={triggerRef}
         type="button"
         className={cx(styles.trigger, compact && styles.compact, className)}
-        aria-label={t('shell:language.label')}
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-busy={busy}
@@ -119,12 +118,14 @@ export default function PublicLanguagePicker({ compact = false, className }) {
         }}
       >
         <Icon as={busy ? LoaderCircle : LanguageIcon} size={busy ? 15 : 18} className={cx(styles.globe, busy && styles.spinner)} />
+        {/* 2026-12-07: the name is "Language" + the visible text ("English" / "EN"), so it matches what's on screen (WCAG 2.5.3). */}
+        <span className="sr-only">{t('shell:language.label')} </span>
         <span className={styles.label}>{compact ? language.toUpperCase() : current.nativeName}</span>
+        <span className={styles.codeBadge}>{language.toUpperCase()}</span>
+        <Icon as={ChevronDown} size={13} className={cx(styles.chevron, open && styles.chevronOpen)} />
         <span className="sr-only" aria-live="polite">
           {busy ? t('shell:language.translating') : ''}
         </span>
-        <span className={styles.codeBadge}>{language.toUpperCase()}</span>
-        <Icon as={ChevronDown} size={13} className={cx(styles.chevron, open && styles.chevronOpen)} />
       </button>
 
       {open &&

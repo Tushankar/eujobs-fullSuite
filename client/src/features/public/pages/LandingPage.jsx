@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router-dom'
 import { Pencil } from 'lucide-react'
@@ -86,7 +86,10 @@ function PreviewBlock({ enabled, id, label, selected, onSelect, children }) {
  */
 export default function LandingPage() {
   const { t, i18n } = useTranslation()
-  const { data, isError, refetch } = useLanding()
+  const { data: liveData, isError, refetch } = useLanding()
+  // Perf 2026-12-07: the store hands new data over in one synchronous render (~0.35 s on a slow phone); deferred, React
+  // renders the sections in short slices instead. What shows, and when the animations start, is the same.
+  const data = useDeferredValue(liveData)
   const { hash, search } = useLocation()
   const cmsPreview = useMemo(() => new URLSearchParams(search).get('cmsPreview') === '1', [search])
   const [selectedSection, setSelectedSection] = useState('hero')

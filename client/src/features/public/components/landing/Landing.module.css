@@ -692,6 +692,8 @@
   left: 849px;
   width: 411px;
   height: 411px;
+  /* 2026-12-07: narrow screens shrink the width but not the height; keep the square art unstretched. */
+  object-fit: contain;
   opacity: 0.2;
   pointer-events: none;
 }
@@ -937,6 +939,7 @@
   left: 104px;
   width: 333px;
   height: 333px;
+  object-fit: contain;
   opacity: 0.2;
   pointer-events: none;
 }

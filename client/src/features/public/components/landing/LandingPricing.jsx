@@ -3,7 +3,7 @@ import gsap from 'gsap'
 import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { Check } from 'lucide-react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useDeferredValue, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import glowBlue from '@/assets/landing/jobs-glow-blue.svg'
@@ -37,7 +37,9 @@ export default function LandingPricing({ animate = true }) {
   const { t, i18n } = useTranslation()
   const [role, setRole] = useState('candidate')
   const [interval, setInterval] = useState('month')
-  const { currentData: plans, isError } = useGetPublicPlansQuery({ role, language: i18n.language })
+  const { currentData, isError } = useGetPublicPlansQuery({ role, language: i18n.language })
+  // Perf 2026-12-07: rendered in short slices, not one synchronous render (see LandingPage.jsx).
+  const plans = useDeferredValue(currentData)
   const scope = useRef(null)
   const tabs = useRef(null)
   const marker = useRef(null)
