@@ -249,4 +249,14 @@
     padding-right: 16px;
     padding-left: 16px;
   }
+
+  /* Phones: Change role goes last, full width, under the role it changes. */
+  .change {
+    flex-basis: 100%;
+    order: 2;
+  }
+
+  .change > button {
+    width: 100%;
+  }
 }
