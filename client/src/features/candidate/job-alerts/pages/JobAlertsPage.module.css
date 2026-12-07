@@ -2,72 +2,37 @@
   padding-top: 20px;
 }
 
+/* 2026-12-07: totals on top (canvas option C), 20px under the title. */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 20px;
+}
+
+.tabs {
+  margin-top: 12px;
+}
+
 .items {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
+  padding-top: 16px;
 }
 
-.card {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 24px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  background: var(--card);
-}
-
-.tile {
-  display: inline-flex;
-  flex-shrink: 0;
-  padding: 2px 0;
+.noneInTab {
+  padding: 24px 0 8px;
+  font-size: 13px;
+  line-height: 18px;
   color: var(--muted-foreground);
 }
 
-.tilePaused {
-  color: var(--text-faint);
-}
-
-.text {
-  flex: 1;
-  min-width: 0;
-}
-
-.name {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 20px;
-  color: var(--foreground);
-}
-
-.nameButton {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  text-align: left;
-  color: inherit;
-}
-
-.nameButton:hover {
-  color: var(--primary);
-}
-
-.meta {
-  padding-top: 8px;
+.footnote {
+  padding-top: 16px;
   font-size: 12px;
   line-height: 16px;
   color: var(--muted-foreground);
-}
-
-.toggle.toggle {
-  border-color: var(--border);
-  background: var(--card);
-}
-
-.toggle.toggle:hover {
-  background: var(--muted);
 }
 
 .paused {
@@ -76,7 +41,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-top: 32px;
+  margin-top: 20px;
   background: var(--warning-bg);
 }
 
@@ -95,19 +60,47 @@
   color: var(--muted-foreground);
 }
 
+.skeletonStat,
+.skeletonCard {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+}
+
+.skeletonStat {
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+
+.skeletonCard {
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px;
+}
+
+.skeletonText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Phones (2026-11-17 mobile spacing): 8px between cards, totals stack. */
 @media (max-width: 639px) {
-  .card {
-    flex-wrap: wrap;
-    align-items: flex-start;
-    padding: 20px;
+  .stats {
+    grid-template-columns: 1fr;
+    gap: 8px;
   }
 
-  .text {
-    flex-basis: calc(100% - 80px);
+  .items {
+    gap: 8px;
   }
 
-  /* The bell sits beside the alert's name, and the wrapped actions start under the text (18px icon + 16px gap). */
-  .text + * {
-    margin-left: 34px;
+  .skeletonCard,
+  .skeletonStat {
+    padding: 16px;
   }
 }

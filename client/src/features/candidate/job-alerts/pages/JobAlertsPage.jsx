@@ -1,31 +1,34 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDispatch } from 'react-redux'
-import { Bell, BellOff, Plus, Trash2 } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { Bell, ListChecks, Mail, Plus } from 'lucide-react'
 import { openUpgrade } from '@/app/upgrade.js'
-import { cx } from '@/utils/cx.js'
-import { Button, Icon, IconButton, Panel, Skeleton, SkeletonRegion } from '@/components/ui'
+import { Button, Icon, Panel, Skeleton, SkeletonRegion } from '@/components/ui'
 import ConfirmDialog from '@/components/common/ConfirmDialog.jsx'
 import GetStartedCard from '@/components/common/GetStartedCard.jsx'
 import LoadError from '@/components/common/LoadError.jsx'
 import PageTitle from '@/components/common/PageTitle.jsx'
+import SegmentedTabs from '@/components/common/SegmentedTabs.jsx'
+import StatCard from '@/components/common/StatCard.jsx'
 import { PlanGate } from '@/features/candidate/billing/components/RequirePlan.jsx'
-import { useFormat } from '@/lib/preferences.js'
-import { useSectors } from '@/lib/sectors.js'
 import { useDeleteJobAlertMutation, useGetJobAlertsQuery, useUpdateJobAlertMutation } from '../api.js'
+import AlertCard from '../components/AlertCard.jsx'
 import JobAlertModal from '../components/JobAlertModal.jsx'
 import styles from './JobAlertsPage.module.css'
 
+const SHOW = ['all', 'active', 'paused']
+
 /**
- * Job alerts (§3.6): the list with pause/resume, edit (click the name), delete and the create dialog. Without the
- * plan the alerts are kept but paused (M-119): read and delete only, with the upgrade notice; a Free candidate
- * without alerts sees the gate (M-118, P7-Q2).
+ * Job alerts (§3.6). 2026-12-07 redesign (canvas options A + B + C mixed): totals on top (active alerts, jobs sent in
+ * the last 30 days, alerts left), All / Active / Paused tabs kept in the URL (`?show=`), and one card per alert with
+ * an on/off switch, a ⋯ menu and its recent jobs. Without the plan the alerts are kept but paused (M-119): read and
+ * delete only, with the upgrade notice; a Free candidate without alerts sees the gate (M-118, P7-Q2).
  */
 export default function JobAlertsPage() {
   const { t } = useTranslation()
-  const sectors = useSectors()
-  const format = useFormat()
   const dispatch = useDispatch()
+  const [params, setParams] = useSearchParams()
   const { data, isLoading, isError, isFetching, refetch } = useGetJobAlertsQuery()
   const [updateAlert] = useUpdateJobAlertMutation()
   const [deleteAlert] = useDeleteJobAlertMutation()
@@ -54,6 +57,11 @@ export default function JobAlertsPage() {
 
   // No alerts yet: the get-started card holds the only Create action.
   const noAlerts = alerts.length === 0
+  const activeCount = alerts.filter((alert) => alert.active).length
+  const counts = { all: alerts.length, active: activeCount, paused: alerts.length - activeCount }
+  const show = SHOW.includes(params.get('show')) && !paused ? params.get('show') : 'all'
+  const shown = alerts.filter((alert) => show === 'all' || alert.active === (show === 'active'))
+  const { summary } = data
 
   return (
     <div>
@@ -65,14 +73,12 @@ export default function JobAlertsPage() {
             <h2 className={styles.pausedTitle}>{t('jobAlerts:planPaused.title')}</h2>
             <p className={styles.pausedText}>{t('jobAlerts:planPaused.text')}</p>
           </div>
-          <Button onClick={() => dispatch(openUpgrade('job_alerts'))}>
-            {t('jobAlerts:planPaused.upgrade')}
-          </Button>
+          <Button onClick={() => dispatch(openUpgrade('job_alerts'))}>{t('jobAlerts:planPaused.upgrade')}</Button>
         </Panel>
       )}
 
-      <div className={styles.list}>
-        {noAlerts ? (
+      {noAlerts ? (
+        <div className={styles.list}>
           <GetStartedCard
             id="alerts-start-title"
             title={t('jobAlerts:start.title')}
@@ -80,47 +86,50 @@ export default function JobAlertsPage() {
             steps={t('jobAlerts:start.steps', { returnObjects: true })}
             action={createButton}
           />
-        ) : (
-          <ul className={styles.items}>
-            {alerts.map((alert) => {
-              const active = alert.active && !paused
-              const where = alert.location ? t('common:city.value', { city: alert.location.city, country: format.country(alert.location.countryCode) }) : format.country(alert.country)
-              // 2026-11-24: the alert's sectors after its keywords.
-              const criteria = [alert.keywords, ...alert.sectors.map((key) => sectors.name(key)).filter(Boolean)].filter(Boolean).join(' · ')
-              return (
-                <li key={alert.id} className={styles.card} data-alert={alert.id} data-alert-name={alert.name}>
-                  <span className={cx(styles.tile, !active && styles.tilePaused)}>
-                    <Icon as={active ? Bell : BellOff} size={18} />
-                  </span>
-                  <div className={styles.text}>
-                    <h2 className={styles.name}>
-                      {paused ? (
-                        alert.name
-                      ) : (
-                        <button type="button" className={styles.nameButton} onClick={() => setEditing(alert)} aria-label={t('jobAlerts:edit', { name: alert.name })}>
-                          {alert.name}
-                        </button>
-                      )}
-                    </h2>
-                    {criteria && (
-                      <p className={styles.meta} data-alert-criteria>
-                        {criteria}
-                      </p>
-                    )}
-                    <p className={styles.meta}>{[t(`jobAlerts:frequency.${alert.frequency}`), where, t(active ? 'jobAlerts:active' : 'jobAlerts:paused')].join(' · ')}</p>
-                  </div>
-                  {!paused && (
-                    <Button variant="secondary" className={styles.toggle} onClick={() => updateAlert({ id: alert.id, active: !alert.active })}>
-                      {t(alert.active ? 'jobAlerts:pause' : 'jobAlerts:resume')}
-                    </Button>
-                  )}
-                  <IconButton icon={Trash2} label={t('jobAlerts:delete', { name: alert.name })} onClick={() => setDeleting(alert)} />
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </div>
+        </div>
+      ) : (
+        <>
+          {!paused && (
+            <div className={styles.stats} data-alert-stats>
+              <StatCard label={t('jobAlerts:stats.active')} value={activeCount} caption={t('jobAlerts:stats.activeCaption', { total: alerts.length })} icon={Bell} />
+              <StatCard label={t('jobAlerts:stats.sent')} value={summary.sentRecently} caption={t('jobAlerts:stats.sentCaption', { days: summary.days })} icon={Mail} />
+              <StatCard label={t('jobAlerts:stats.left')} value={Math.max(0, summary.max - alerts.length)} caption={t('jobAlerts:stats.leftCaption', { max: summary.max })} icon={ListChecks} />
+            </div>
+          )}
+          {!paused && (
+            <SegmentedTabs
+              className={styles.tabs}
+              label={t('jobAlerts:tabs.label')}
+              value={show}
+              onChange={(next) => setParams((current) => {
+                const updated = new URLSearchParams(current)
+                if (next === 'all') updated.delete('show')
+                else updated.set('show', next)
+                return updated
+              }, { replace: true })}
+              tabs={SHOW.map((id) => ({ id, label: t(`jobAlerts:tabs.${id}`, { count: counts[id] }) }))}
+            />
+          )}
+          {shown.length ? (
+            <ul className={styles.items}>
+              {shown.map((alert) => (
+                <AlertCard
+                  key={alert.id}
+                  alert={alert}
+                  planPaused={paused}
+                  days={summary.days}
+                  onEdit={() => setEditing(alert)}
+                  onToggle={(active) => updateAlert({ id: alert.id, active })}
+                  onDelete={() => setDeleting(alert)}
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className={styles.noneInTab}>{t('jobAlerts:card.noneInTab')}</p>
+          )}
+          <p className={styles.footnote}>{t('jobAlerts:footnote')}</p>
+        </>
+      )}
 
       <JobAlertModal open={editing !== null} alert={editing && editing !== 'new' ? editing : null} onClose={() => setEditing(null)} />
       <ConfirmDialog
@@ -139,31 +148,32 @@ export default function JobAlertsPage() {
   )
 }
 
-/** The page while the alerts load: the real title, placeholders shaped like three alert cards. */
+/** The page while the alerts load: the real title, placeholders shaped like the totals and three alert cards. */
 function JobAlertsSkeleton() {
   const { t } = useTranslation()
   return (
     <div>
       <PageTitle title={t('jobAlerts:title')} description={t('jobAlerts:description')} />
-      <div className={styles.list}>
-        <SkeletonRegion className={styles.items}>
-          {[160, 120, 200].map((width) => (
-            <div key={width} className={styles.card}>
-              <span className={styles.tile}>
-                <Icon as={Bell} size={18} />
-              </span>
-              <div className={styles.text}>
-                <Skeleton width={width} height={12} />
-                <p className={styles.meta}>
-                  <Skeleton width={width + 80} height={8} />
-                </p>
-              </div>
-              <Skeleton shape="pill" width={76} height={40} />
-              <Skeleton shape="circle" width={36} height={36} />
+      <SkeletonRegion className={styles.stats}>
+        {[0, 1, 2].map((key) => (
+          <div key={key} className={styles.skeletonStat}>
+            <Skeleton width={90} height={10} />
+            <Skeleton width={48} height={22} />
+          </div>
+        ))}
+      </SkeletonRegion>
+      <SkeletonRegion className={styles.items}>
+        {[160, 120, 200].map((width) => (
+          <div key={width} className={styles.skeletonCard}>
+            <div className={styles.skeletonText}>
+              <Skeleton width={width} height={14} />
+              <Skeleton width={width + 80} height={10} />
+              <Skeleton width={width + 140} height={10} />
             </div>
-          ))}
-        </SkeletonRegion>
-      </div>
+            <Skeleton shape="pill" width={40} height={24} />
+          </div>
+        ))}
+      </SkeletonRegion>
     </div>
   )
 }
