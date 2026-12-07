@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { useDispatch } from 'react-redux'
 import { celebrate } from '@/app/celebrate.js'
 import { useGetConfigQuery } from '@/app/api.js'
-import { Button, Modal, SelectField, TextField } from '@/components/ui'
+import { Button, Modal, TextField } from '@/components/ui'
+import fieldStyles from '@/components/ui/Field.module.css'
 import CityField from '@/components/common/CityField.jsx'
 import SectorPicker from '@/components/common/SectorPicker.jsx'
 import { useDraftJobAlertMutation } from '@/features/ai/api.js'
@@ -11,6 +12,7 @@ import AiFillButton from '@/features/ai/components/AiFillButton.jsx'
 import { check, useErrorText, useFormState } from '@/lib/forms.js'
 import { useFormat, usePreferences } from '@/lib/preferences.js'
 import { useGetJobAlertsQuery, useCreateJobAlertMutation, useUpdateJobAlertMutation } from '../api.js'
+import KeywordsField, { toKeywordsValue } from './KeywordsField.jsx'
 import styles from './JobAlertModal.module.css'
 
 const FORM_ID = 'job-alert-form'
@@ -36,7 +38,8 @@ function AlertForm({ alert, onClose }) {
   const country = alert?.country ?? view ?? 'REMOTE'
   const { values, set, errors, failure, run } = useFormState({
     name: alert?.name ?? '',
-    keywords: alert?.keywords ?? '',
+    // 2026-12-07: shown as pills; the trailing space marks every stored word as finished.
+    keywords: toKeywordsValue(alert?.keywords),
     // 2026-11-24: sector keys; an alert needs keywords or a sector.
     sectors: alert?.sectors ?? [],
     place: alert?.location ?? null,
@@ -90,7 +93,7 @@ function AlertForm({ alert, onClose }) {
               request={() => draftJobAlert({ text: sentence.trim(), country }).unwrap()}
               apply={(draft) => {
                 set('name', draft.name)
-                set('keywords', draft.keywords)
+                set('keywords', toKeywordsValue(draft.keywords))
                 set('frequency', draft.frequency)
                 if (country !== 'REMOTE' && draft.place) set('place', draft.place)
               }}
@@ -110,13 +113,13 @@ function AlertForm({ alert, onClose }) {
           onChange={(event) => set('name', event.target.value)}
           error={errorText.field('alertName', errors.name)}
         />
-        <TextField
+        <KeywordsField
           label={t('jobAlerts:form.keywords')}
           name="keywords"
           placeholder={t('jobAlerts:form.keywordsPlaceholder')}
           hint={t('jobAlerts:form.keywordsHint')}
           value={values.keywords}
-          onChange={(event) => set('keywords', event.target.value)}
+          onChange={(keywords) => set('keywords', keywords)}
           error={errorText.field('alertKeywords', errors.keywords)}
         />
         <SectorPicker
@@ -128,24 +131,39 @@ function AlertForm({ alert, onClose }) {
           onChange={(sectors) => set('sectors', sectors)}
           error={errorText.field('sectors', errors.sectors)}
         />
-        <div className={styles.row}>
-          {country !== 'REMOTE' && (
-            <CityField
-              label={t('jobAlerts:form.city')}
-              hint={t('jobAlerts:form.cityHint')}
-              name="alertCity"
-              value={values.place}
-              onChange={(place) => set('place', place)}
-              error={errorText.field('placeIdAlert', errors.placeId)}
-            />
-          )}
-          <SelectField
-            label={t('jobAlerts:form.frequency')}
-            name="frequency"
-            options={config.enums.alertFrequency.map((value) => ({ value, label: t(`jobAlerts:frequency.${value}`) }))}
-            value={values.frequency}
-            onChange={(event) => set('frequency', event.target.value)}
+        {country !== 'REMOTE' && (
+          <CityField
+            label={t('jobAlerts:form.city')}
+            hint={t('jobAlerts:form.cityHint')}
+            name="alertCity"
+            value={values.place}
+            onChange={(place) => set('place', place)}
+            error={errorText.field('placeIdAlert', errors.placeId)}
           />
+        )}
+        {/* 2026-12-07: how often as a three-way pill switch, with what each choice sends. */}
+        <div className={fieldStyles.field}>
+          <p id="alert-frequency-label" className={fieldStyles.label}>
+            {t('jobAlerts:form.frequency')}
+          </p>
+          <div className={styles.segmented} role="radiogroup" aria-labelledby="alert-frequency-label" aria-describedby="alert-frequency-hint" data-frequency-field>
+            {config.enums.alertFrequency.map((value) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={values.frequency === value}
+                className={styles.segment}
+                data-frequency={value}
+                onClick={() => set('frequency', value)}
+              >
+                {t(`jobAlerts:frequency.${value}`)}
+              </button>
+            ))}
+          </div>
+          <p id="alert-frequency-hint" className={fieldStyles.hint}>
+            {t(`jobAlerts:form.frequencyHint.${values.frequency}`, { max: limits.digestItems })}
+          </p>
         </div>
         {errors.alerts && (
           <p className={styles.failure} role="alert">

@@ -4,22 +4,10 @@
   gap: 16px;
 }
 
-.row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-
 .failure {
   font-size: 13px;
   line-height: 18px;
   color: var(--destructive);
-}
-
-@media (max-width: 479px) {
-  .row {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* 2026-11-17: "Describe it in a sentence" above the fields, set off by a hairline. */
@@ -29,4 +17,91 @@
   gap: 10px;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--border);
+}
+
+/* 2026-12-07: keywords as removable pills inside the field. */
+.keywords {
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 7px 8px 7px 10px;
+  cursor: text;
+}
+
+.keyword {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 0 2px 0 10px;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--foreground);
+}
+
+.keywordRemove {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.keywordRemove:hover {
+  background: var(--border);
+  color: var(--foreground);
+}
+
+.keywordInput {
+  flex: 1 1 120px;
+  min-height: 28px;
+}
+
+/* 2026-12-07: how often as a three-way pill switch. */
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 3px;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+}
+
+.segment {
+  min-height: 38px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition:
+    background var(--transition),
+    color var(--transition);
+}
+
+.segment:hover {
+  color: var(--foreground);
+}
+
+.segment:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.segment[aria-checked='true'] {
+  background: var(--card);
+  box-shadow: var(--shadow-segment);
+  font-weight: 600;
+  color: var(--foreground);
 }

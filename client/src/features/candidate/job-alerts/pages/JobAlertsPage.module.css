@@ -88,10 +88,9 @@
   min-width: 0;
 }
 
-/* Phones (2026-11-17 mobile spacing): 8px between cards, totals stack. */
+/* Phones (2026-11-17 mobile spacing): 8px between cards; the totals stay one short row. */
 @media (max-width: 639px) {
   .stats {
-    grid-template-columns: 1fr;
     gap: 8px;
   }
 
