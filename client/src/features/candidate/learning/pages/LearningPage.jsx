@@ -21,7 +21,8 @@ const FILTERS = ['level', 'stream', 'suggested']
 
 /**
  * "Learning" (§3.9; owner 2026-12-07, canvas option A): the progress figures beside the title, a search bar with the
- * Filters dialog (level, topic, suggested only), "Continue learning" with My courses, "Suggested for you" (M-114,
+ * Filters dialog (level, topic, suggested only), "Continue learning" (a card per course not finished yet) and My
+ * courses (the finished ones), "Suggested for you" (M-114,
  * OQ-3: courses tagged with the gap skills of saved, applied and For-you jobs; Free and Plus alike) and the catalogue,
  * with prices in the header country's currency (M-130). In progress = at least one lesson done and not completed
  * (M-110). A search or a filter shows the matching courses only. The server searches and filters (kept in the URL)
@@ -58,9 +59,9 @@ export default function LearningPage() {
     filters.suggested && { name: 'suggested', label: t('filters.suggestedChip') },
   ].filter(Boolean)
   const browsing = !q && chips.length === 0
-  // The course to pick up next: one already started, else the newest not finished. The others list beside it.
-  const featured = enrollments.find((item) => !item.completedAt && item.lessonsDone > 0) ?? enrollments.find((item) => !item.completedAt)
-  const otherCourses = enrollments.filter((item) => item !== featured)
+  // Owner 2026-12-07: every course not finished yet gets a card (the started ones first); the finished ones list below.
+  const running = enrollments.filter((item) => !item.completedAt).sort((a, b) => (b.lessonsDone > 0) - (a.lessonsDone > 0))
+  const finished = enrollments.filter((item) => item.completedAt)
   const stats = [
     { id: 'inProgress', label: t('stats.inProgress'), value: first?.stats.inProgress, loading: !first },
     { id: 'badges', label: t('stats.badges'), value: first?.stats.completed, loading: !first },
@@ -102,20 +103,31 @@ export default function LearningPage() {
       />
 
       {browsing && (enrollmentsLoading || enrollments.length > 0) && (
-        <section ref={myCoursesRef} id="my-courses" className={cx(styles.section, styles.mine)} data-my-courses>
-          {featured && (
-            <div className={styles.column}>
-              <h2 className={styles.sectionTitle}>{t('continue.title')}</h2>
-              <ContinueCard item={featured} />
-            </div>
+        <div ref={myCoursesRef} id="my-courses" data-my-courses>
+          {running.length > 0 && (
+            <section className={styles.section} aria-labelledby="continue-heading">
+              <h2 className={styles.sectionTitle} id="continue-heading">
+                {t('continue.title')}
+              </h2>
+              <div className={styles.running}>
+                {running.map((item) => (
+                  <ContinueCard key={item.courseId} item={item} />
+                ))}
+              </div>
+            </section>
           )}
-          {(enrollmentsLoading || otherCourses.length > 0) && (
-            <div className={styles.column}>
-              <h2 className={styles.sectionTitle}>{t('myCourses.title')}</h2>
-              <MyCourses items={otherCourses} loading={enrollmentsLoading} more={myCourses.more} />
-            </div>
+          {(enrollmentsLoading || finished.length > 0) && (
+            <section className={styles.section} aria-labelledby="my-courses-heading">
+              <h2 className={styles.sectionTitle} id="my-courses-heading">
+                {t('myCourses.title')}
+              </h2>
+              <div className={styles.myCourses}>
+                <MyCourses items={finished} loading={enrollmentsLoading} />
+              </div>
+            </section>
           )}
-        </section>
+          <ShowMore {...myCourses.more} />
+        </div>
       )}
 
       {browsing && (

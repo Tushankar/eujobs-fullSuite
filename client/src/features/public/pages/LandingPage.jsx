@@ -4,7 +4,9 @@ import { useLocation } from 'react-router-dom'
 import { Pencil } from 'lucide-react'
 import { Icon } from '@/components/ui'
 import { useDocumentTitle } from '@/components/layout/useDocumentTitle.js'
+import { useSite } from '@/app/site.js'
 import { applyCmsResources } from '@/i18n/index.js'
+import { useCanonical } from '@/lib/canonical.js'
 import { applyTheme } from '@/lib/theme.js'
 import { cx } from '@/utils/cx.js'
 import { useLanding } from '../api.js'
@@ -97,6 +99,11 @@ export default function LandingPage() {
   const [previewLang, setPreviewLang] = useState(null)
 
   useDocumentTitle(null)
+  // SEO 2026-12-07: the main site's home names the final domain (VITE_SITE_URL) as canonical, so a copy on another
+  // host (the temporary Vercel URL) never becomes the indexed one. Unset: no canonical. Sector sites keep their own.
+  const { site } = useSite()
+  const siteUrl = import.meta.env.VITE_SITE_URL?.replace(/\/+$/, '')
+  useCanonical(siteUrl && !site && !cmsPreview ? `${siteUrl}/` : null)
   useHiddenScrollbar()
   const root = useRef(null)
   const ready = Boolean(data) || isError

@@ -1,4 +1,7 @@
 import { signInWithForm, waitForSettled } from '../lib/flows.js'
+import { enrolFree, openLessons, passQuiz, publishedCourse } from '../lib/learning.js'
+import { login, ownerToken } from '../lib/recruiters.js'
+import { api } from '../lib/testApi.js'
 
 /**
  * Temporary (2026-12-07): screenshots of the rebuilt Learning page (canvas option A) for Emma, who owns a course:
@@ -8,6 +11,17 @@ export default {
   name: 'ZZ Learning option A',
   viewports: ['D', 'M'],
   async run(ctx) {
+    // Emma's seeded course is not started; add one she has started and one she finished.
+    const admin = await ownerToken()
+    const emma = await login(ctx.seedCredentials.email('emma'), 'candidate', ctx.seedCredentials.password)
+    const started = await publishedCourse(admin, { title: `Started course ${ctx.viewport} ${Date.now()}`, isFree: true })
+    const done = await publishedCourse(admin, { title: `Finished course ${ctx.viewport} ${Date.now()}`, isFree: true })
+    await enrolFree(emma, started.id)
+    await api(`/learning/lessons/${started.lessons[0].id}/progress`, { method: 'POST', token: emma, body: { event: 'open' } })
+    await enrolFree(emma, done.id)
+    await openLessons(emma, done)
+    await passQuiz(emma, admin, done.id)
+
     const handle = await ctx.newPage()
     const { page } = handle
     await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }])
@@ -22,6 +36,10 @@ export default {
     await page.setViewport({ width, height: 2700 })
     await open()
     await handle.checkOverflow()
+    const running = await page.$$eval('[data-continue-course]', (cards) => cards.map((card) => card.dataset.continueCourse))
+    ctx.check(running.length >= 2 && running[0] === started.id && !running.includes(done.id), `a card per running course, the started one first (${running.length})`)
+    const listed = await page.$$eval('[data-my-course]', (rows) => rows.map((row) => row.dataset.myCourse))
+    ctx.check(listed.includes(done.id) && !listed.includes(started.id), 'My courses lists the finished course only')
     await ctx.screenshot(page, '1-learning')
 
     await page.setViewport({ width, height })

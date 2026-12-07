@@ -6,8 +6,8 @@ import { useFormat } from '@/lib/preferences.js'
 import styles from './ContinueCard.module.css'
 
 /**
- * "Continue learning" (owner 2026-12-07, canvas option A): the enrolment to pick up next, as one wide card with its
- * cover, progress and Continue (or Start). `item` is a row of GET /learning/enrollments.
+ * "Continue learning" (owner 2026-12-07, canvas option A): one course the user has not finished, with its cover,
+ * progress and Continue (or Start). `item` is a row of GET /learning/enrollments.
  */
 export default function ContinueCard({ item }) {
   const { t } = useTranslation('learning')
