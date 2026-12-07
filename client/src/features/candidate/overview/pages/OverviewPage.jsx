@@ -93,7 +93,8 @@ export default function OverviewPage() {
           </h1>
           <p className={styles.lead}>{t('findJobs:overview.lead')}</p>
         </div>
-        <Button as={Link} to="/candidate/jobs" leftIcon={<Icon as={Search} size={14} />} rightIcon={<Icon as={ArrowUpRight} size={13} />}>
+        {/* 2026-12-07 (owner: "this button also" was too big): the small size, like the Job alerts header button. */}
+        <Button as={Link} to="/candidate/jobs" size="sm" leftIcon={<Icon as={Search} size={14} />} rightIcon={<Icon as={ArrowUpRight} size={13} />}>
           {t('findJobs:overview.explore')}
         </Button>
       </section>
