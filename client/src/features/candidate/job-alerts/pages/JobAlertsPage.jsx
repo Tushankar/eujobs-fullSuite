@@ -49,11 +49,13 @@ export default function JobAlertsPage() {
   const paused = data.planPaused
   if (paused && alerts.length === 0) return <PlanGate entitlement="job_alerts" />
 
-  const createButton = !paused && (
-    <Button leftIcon={<Icon as={Plus} size={14} />} data-create-alert onClick={() => setEditing('new')}>
-      {t('jobAlerts:create')}
-    </Button>
-  )
+  // 2026-12-07 (owner: "this button is so big"): the small size beside the title; the get-started card keeps the full one.
+  const createButton = (size) =>
+    !paused && (
+      <Button size={size} leftIcon={<Icon as={Plus} size={14} />} data-create-alert onClick={() => setEditing('new')}>
+        {t('jobAlerts:create')}
+      </Button>
+    )
 
   // No alerts yet: the get-started card holds the only Create action.
   const noAlerts = alerts.length === 0
@@ -66,7 +68,7 @@ export default function JobAlertsPage() {
 
   return (
     <div>
-      <PageTitle title={t('jobAlerts:title')} description={t('jobAlerts:description')} actions={!noAlerts && createButton} />
+      <PageTitle title={t('jobAlerts:title')} description={t('jobAlerts:description')} actions={!noAlerts && createButton('sm')} />
 
       {paused && (
         <Panel padding={20} className={styles.paused} data-alerts-paused>
@@ -85,7 +87,7 @@ export default function JobAlertsPage() {
             title={t('jobAlerts:start.title')}
             text={t('jobAlerts:start.text')}
             steps={t('jobAlerts:start.steps', { returnObjects: true })}
-            action={createButton}
+            action={createButton('md')}
           />
         </div>
       ) : (
