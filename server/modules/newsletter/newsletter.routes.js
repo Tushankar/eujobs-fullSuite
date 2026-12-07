@@ -18,7 +18,12 @@ const tokenBody = validate({ body: z.object({ token: z.string().regex(/^[a-f0-9]
 export const publicRouter = Router()
 
 // Trimmed before the format check (zod runs them in order), so " you@site.eu " is accepted.
-const subscribeBody = z.object({ email: z.string().trim().toLowerCase().max(LIMITS.email.max).pipe(z.email()), language: siteLanguage.catch('en') })
+// `resend` (2026-12-07): the success panel's Resend link, which waits 1 minute instead of 10.
+const subscribeBody = z.object({
+  email: z.string().trim().toLowerCase().max(LIMITS.email.max).pipe(z.email()),
+  language: siteLanguage.catch('en'),
+  resend: z.boolean().default(false),
+})
 
 publicRouter.post('/', newsletterPerIp, validate({ body: subscribeBody }), async (req, res) => {
   const language = ENUMS.language.includes(req.body.language) ? req.body.language : 'en'

@@ -577,6 +577,18 @@
       "note": "If you did not sign up, ignore this email and you will not be subscribed.",
       "reason": "You are receiving this email because this address was entered in the EU Jobs newsletter form."
     },
+    "newsletter_already": {
+      "subject": "You are already subscribed to the EU Jobs newsletter",
+      "heading": "You are already subscribed",
+      "body": [
+        "Someone, probably you, entered this address in the EU Jobs newsletter form.",
+        "Good news: this address is already confirmed, so there is nothing to do. The next issue will arrive here as usual."
+      ],
+      "action": "Browse jobs",
+      "secondary": "No longer want these emails? Unsubscribe:",
+      "note": "If you did not do this, ignore this email. Nothing has changed.",
+      "reason": "You are receiving this email because this address was entered in the EU Jobs newsletter form."
+    },
     "newsletter_issue": {
       "subject": "{{subject}}",
       "heading": "What is new on EU Jobs",

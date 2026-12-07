@@ -577,6 +577,18 @@
       "note": "Si vous ne vous êtes pas inscrit, ignorez cet e-mail : vous ne serez pas inscrit.",
       "reason": "Vous recevez cet e-mail parce que cette adresse a été saisie dans le formulaire de la newsletter EU Jobs."
     },
+    "newsletter_already": {
+      "subject": "Vous êtes déjà inscrit à la newsletter EU Jobs",
+      "heading": "Vous êtes déjà inscrit",
+      "body": [
+        "Quelqu'un, probablement vous, a saisi cette adresse dans le formulaire de la newsletter EU Jobs.",
+        "Bonne nouvelle : cette adresse est déjà confirmée, vous n'avez rien à faire. Le prochain numéro arrivera ici comme d'habitude."
+      ],
+      "action": "Voir les offres",
+      "secondary": "Vous ne souhaitez plus recevoir ces e-mails ? Se désinscrire :",
+      "note": "Si ce n'était pas vous, ignorez cet e-mail. Rien n'a changé.",
+      "reason": "Vous recevez cet e-mail car cette adresse a été saisie dans le formulaire de la newsletter EU Jobs."
+    },
     "newsletter_issue": {
       "subject": "{{subject}}",
       "heading": "Les nouveautés d’EU Jobs",

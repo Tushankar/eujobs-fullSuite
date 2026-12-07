@@ -10,56 +10,80 @@ import { NewsletterSubscriber } from './newsletter.model.js'
 
 /*
  * The newsletter double opt-in (2026-11-13, EU). Subscribing always answers the same way, so the form never tells
- * whether an address is on the list; a confirmed address gets no new email. Issues are composed and sent from
- * newsletter.issues.js; every issue carries the subscriber's own unsubscribe key.
+ * whether an address is on the list. Issues are composed and sent from newsletter.issues.js; every issue carries the
+ * subscriber's own unsubscribe key.
+ *
+ * Sending the same address again (2026-12-07, owner): nothing for 10 minutes (the first email is probably still on its
+ * way), 1 minute after the success panel's Resend link, and at most 3 emails a day per address. Every confirmation link
+ * mailed stays valid, so the earlier email still works after a resend. A confirmed address gets a short "you are already
+ * subscribed" email instead, so "check your inbox" is never a lie.
  */
 const MINUTE = 60 * 1000
 const DAY = 24 * 60 * MINUTE
 const hash = (token) => createHash('sha256').update(token).digest('hex')
 
-const sentConfirms = (since, to) => ({ type: 'newsletter_confirm', status: 'sent', createdAt: { $gte: since }, ...(to && { to }) })
+const FORM_MAIL = ['newsletter_confirm', 'newsletter_already']
+const sentMail = (since, to) => ({ type: { $in: FORM_MAIL }, status: 'sent', createdAt: { $gte: since }, ...(to && { to }) })
 
 /**
- * 2026-12-07: confirmation emails are `critical`, so the mailer's daily cap does not hold them. A full day answers
- * RATE_LIMITED (it says nothing about the address) with reason newsletter_busy, which the client words as "try again
- * in a few hours", and the seconds until the oldest send leaves the window.
+ * The form's emails are `critical`, so the mailer's daily cap does not hold them. A full day answers RATE_LIMITED (it
+ * says nothing about the address) with reason newsletter_busy, which the client words as "try again in a few hours",
+ * and the seconds until the oldest send leaves the window.
  */
 async function assertDailyRoom() {
   const since = new Date(Date.now() - DAY)
-  const { confirmsPer24h } = LIMITS.newsletter
-  if ((await EmailLog.countDocuments(sentConfirms(since))) < confirmsPer24h) return
-  const oldest = await EmailLog.findOne(sentConfirms(since), 'createdAt').sort({ createdAt: 1 })
+  const { mailsPer24h } = LIMITS.newsletter
+  if ((await EmailLog.countDocuments(sentMail(since))) < mailsPer24h) return
+  const oldest = await EmailLog.findOne(sentMail(since), 'createdAt').sort({ createdAt: 1 })
   const retryAfter = Math.max(60, Math.ceil((oldest.createdAt.getTime() + DAY - Date.now()) / 1000))
-  console.warn(`Newsletter: ${confirmsPer24h} confirmation emails in 24 h, new sign-ups paused for ${retryAfter}s`)
+  console.warn(`Newsletter: ${mailsPer24h} form emails in 24 h, new sign-ups paused for ${retryAfter}s`)
   throw new AppError('RATE_LIMITED', { params: { retryAfter, reason: 'newsletter_busy' } })
 }
 
-export async function subscribe({ email, language }) {
-  const existing = await NewsletterSubscriber.findOne({ email })
-  if (existing?.status === 'confirmed') return { ok: true }
-  // One confirmation email a minute per address, and a few a day, so one inbox cannot be flooded from many IPs.
-  if (existing?.status === 'pending' && Date.now() - existing.tokenSentAt < MINUTE) return { ok: true }
-  const since = new Date(Date.now() - DAY)
-  if ((await EmailLog.countDocuments(sentConfirms(since, email))) >= LIMITS.newsletter.confirmsPerAddressPer24h) return { ok: true }
+/** True when this address may get another form email now. */
+async function mayMail(email, resend) {
+  const { mailsPerAddressPer24h, repeatQuietMs, resendQuietMs } = LIMITS.newsletter
+  const recent = await EmailLog.find(sentMail(new Date(Date.now() - DAY), email), 'createdAt').sort({ createdAt: -1 }).limit(mailsPerAddressPer24h)
+  if (recent.length >= mailsPerAddressPer24h) return false
+  return !recent[0] || Date.now() - recent[0].createdAt.getTime() >= (resend ? resendQuietMs : repeatQuietMs)
+}
 
+export async function subscribe({ email, language, resend = false }) {
+  if (!(await mayMail(email, resend))) return { ok: true }
   // Typos like gmial.com: a domain that cannot take mail is a field error (it says nothing about the list).
   if (!config.isTest && !(await canReceiveMail(email.split('@').pop()))) throw fieldError({ email: 'undeliverable' })
   await assertDailyRoom()
 
+  const existing = await NewsletterSubscriber.findOne({ email })
+  if (existing?.status === 'confirmed') {
+    const key = await unsubscribeKeyOf(existing)
+    const params = { link: `${config.clientOrigin}/jobs`, secondaryLink: `${config.clientOrigin}/newsletter/unsubscribe?token=${key}` }
+    await sendEmail({ type: 'newsletter_already', to: email, language, params })
+    return { ok: true }
+  }
+
   const token = randomBytes(32).toString('hex')
-  await NewsletterSubscriber.findOneAndUpdate(
-    { email },
-    { $set: { language, status: 'pending', tokenHash: hash(token), tokenSentAt: new Date() }, $unset: { unsubscribedAt: 1 } },
-    { upsert: true },
-  )
+  const tokenHash = hash(token)
+  const now = new Date()
+  // Still pending: add this link to the ones already mailed (an address from before 2026-12-07 keeps its one link too).
+  const update =
+    existing?.status === 'pending'
+      ? {
+          $set: { language, tokenHash, tokenSentAt: now },
+          $push: { tokenHashes: { $each: existing.tokenHashes?.length ? [tokenHash] : [existing.tokenHash, tokenHash], $slice: -LIMITS.newsletter.tokensKept } },
+        }
+      : { $set: { language, status: 'pending', tokenHash, tokenHashes: [tokenHash], tokenSentAt: now }, $unset: { unsubscribedAt: 1 } }
+  await NewsletterSubscriber.findOneAndUpdate({ email }, update, { upsert: true })
   const link = (action) => `${config.clientOrigin}/newsletter/${action}?token=${token}`
   await sendEmail({ type: 'newsletter_confirm', to: email, language, params: { link: link('confirm'), secondaryLink: link('unsubscribe') } })
   return { ok: true }
 }
 
-/** The mailed token (stored hashed); `orKey` also accepts the unsubscribe key printed in every issue. */
+/** Any mailed token (stored hashed); `orKey` also accepts the unsubscribe key printed in every issue. */
 async function byToken(token, orKey = false) {
-  const subscriber = await NewsletterSubscriber.findOne(orKey ? { $or: [{ tokenHash: hash(token) }, { unsubscribeKey: token }] } : { tokenHash: hash(token) })
+  const tokenHash = hash(token)
+  const match = [{ tokenHashes: tokenHash }, { tokenHash }, ...(orKey ? [{ unsubscribeKey: token }] : [])]
+  const subscriber = await NewsletterSubscriber.findOne({ $or: match })
   if (!subscriber) throw new AppError('TOKEN_INVALID')
   return subscriber
 }

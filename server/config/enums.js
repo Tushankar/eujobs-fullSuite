@@ -69,6 +69,8 @@ export const EMAIL_TYPES = {
   documents_received: 'non_critical',
   // 2026-11-13: the newsletter's double opt-in (EU), sent to an address that may have no account
   newsletter_confirm: 'critical',
+  // 2026-12-07: the form was filled in with an address that is already confirmed (so "check your inbox" is never a lie)
+  newsletter_already: 'critical',
   // 2026-11-19: a newsletter issue to the confirmed subscribers; own class, so the daily cap of account mail never blocks it
   newsletter_issue: 'newsletter',
   // 2026-11-20: what happens on an agency's books and placements (one email per event, with its summary)

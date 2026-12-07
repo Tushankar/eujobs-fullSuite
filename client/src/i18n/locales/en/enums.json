@@ -416,6 +416,7 @@
     "admin_joined": "Admin joined",
     "admin_ai_budget": "AI budget alert",
     "newsletter_confirm": "Newsletter confirmation",
+    "newsletter_already": "Newsletter already subscribed",
     "newsletter_issue": "Newsletter issue",
     "agency_update": "Agency update"
   },

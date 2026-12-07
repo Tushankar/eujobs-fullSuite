@@ -577,6 +577,18 @@
       "note": "Si no te has suscrito, ignora este correo y no quedarás suscrito.",
       "reason": "Recibes este correo porque esta dirección se introdujo en el formulario del boletín de EU Jobs."
     },
+    "newsletter_already": {
+      "subject": "Ya estás suscrito al boletín de EU Jobs",
+      "heading": "Ya estás suscrito",
+      "body": [
+        "Alguien, probablemente tú, introdujo esta dirección en el formulario del boletín de EU Jobs.",
+        "Buenas noticias: esta dirección ya está confirmada, así que no tienes que hacer nada. El próximo número llegará aquí como siempre."
+      ],
+      "action": "Ver empleos",
+      "secondary": "¿Ya no quieres recibir estos correos? Darse de baja:",
+      "note": "Si no has sido tú, ignora este correo. No ha cambiado nada.",
+      "reason": "Recibes este correo porque esta dirección se introdujo en el formulario del boletín de EU Jobs."
+    },
     "newsletter_issue": {
       "subject": "{{subject}}",
       "heading": "Novedades de EU Jobs",

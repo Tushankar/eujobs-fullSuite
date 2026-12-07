@@ -13,6 +13,8 @@ const subscriberSchema = new Schema(
     language: { type: String, enum: ENUMS.language, default: 'en' },
     status: { type: String, enum: ENUMS.subscriberStatus, default: 'pending' },
     tokenHash: { type: String, required: true, index: true },
+    // 2026-12-07: the last few mailed tokens, so an earlier confirmation email still works after a resend.
+    tokenHashes: { type: [String], default: undefined, index: true },
     tokenSentAt: { type: Date, required: true },
     // 2026-11-19: stays valid for the unsubscribe link of every issue (the confirm token above is a hash and cannot be mailed again).
     unsubscribeKey: { type: String, index: true },
