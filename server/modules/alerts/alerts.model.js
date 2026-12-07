@@ -23,6 +23,8 @@ const jobAlertSchema = new Schema(
     language: { type: String, enum: ENUMS.language, required: true },
     frequency: { type: String, enum: ENUMS.alertFrequency, required: true },
     active: { type: Boolean, default: true },
+    // 2026-12-07: when the candidate switched it off; cleared when switched on (alerts paused earlier have none).
+    pausedAt: { type: Date, default: null },
     lastDigestAt: Date,
   },
   { timestamps: true },
@@ -41,6 +43,8 @@ const alertMatchSchema = new Schema(
   { timestamps: true },
 )
 alertMatchSchema.index({ alertId: 1, jobId: 1 }, { unique: true })
+// 2026-12-07: the alerts page reads each alert's latest sends and 30-day count.
+alertMatchSchema.index({ alertId: 1, sentAt: -1 })
 
 export const JobAlert = mongoose.model('JobAlert', jobAlertSchema)
 export const AlertMatch = mongoose.model('AlertMatch', alertMatchSchema)

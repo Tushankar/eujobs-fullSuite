@@ -18,6 +18,11 @@ router.get('/', async (req, res) => {
   res.json(await alerts.listAlerts(req.user))
 })
 
+// 2026-12-07: the jobs an alert sent most recently; readable after a lapse like the list.
+router.get('/:id/jobs', idParams, async (req, res) => {
+  res.json(await alerts.recentJobs(req.user, req.params.id))
+})
+
 router.post('/', plan, validate({ body: schemas.alertBody }), async (req, res) => {
   res.status(201).json(await alerts.createAlert(req.user, req.body))
 })
