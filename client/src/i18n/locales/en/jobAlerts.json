@@ -39,7 +39,7 @@
     "sent": "Jobs sent",
     "sentCaption": "Last {{days}} days",
     "left": "Alerts left",
-    "leftCaption": "of {{max}} on your plan"
+    "leftCaption": "You can keep up to {{max}}"
   },
   "card": {
     "switch": "Alert on: {{name}}",

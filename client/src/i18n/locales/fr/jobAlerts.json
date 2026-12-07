@@ -39,7 +39,7 @@
     "sent": "Offres envoyées",
     "sentCaption": "{{days}} derniers jours",
     "left": "Alertes restantes",
-    "leftCaption": "sur {{max}} avec votre offre"
+    "leftCaption": "Vous pouvez en garder jusqu’à {{max}}"
   },
   "card": {
     "switch": "Alerte activée : {{name}}",
