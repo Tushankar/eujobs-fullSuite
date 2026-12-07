@@ -2,6 +2,7 @@ import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
 import { ScrollToPlugin } from 'gsap/ScrollToPlugin'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { motionLevel, rendered, visibleLoops } from './motionSupport.js'
 import { animateSvgs } from './svgMotion.js'
 
 gsap.registerPlugin(useGSAP, ScrollTrigger, ScrollToPlugin)
@@ -14,6 +15,8 @@ gsap.registerPlugin(useGSAP, ScrollTrigger, ScrollToPlugin)
  *   (children rise in as a batch), data-wipe (image unveils), data-zoom (photo settles from a slight zoom).
  * With "reduce motion" on (phones often switch it on in battery saver) elements still fade in, but nothing moves,
  * drifts, zooms or loops: the accessible version of the same page.
+ * Perf 2026-12-07 (motionSupport.js): what a screen does not display is not animated, endless loops pause off screen,
+ * and the `lite` device level leaves out the scroll parallax and the heaviest SVG motion.
  */
 const CONDITIONS = { full: '(prefers-reduced-motion: no-preference)', reduce: '(prefers-reduced-motion: reduce)' }
 const ease = 'power3.out'
@@ -32,30 +35,37 @@ function useHeroMotion(scope) {
       const mm = gsap.matchMedia()
       mm.add(CONDITIONS, ({ conditions }) => {
         const move = conditions.reduce ? 0 : 1
-        gsap
+        // The photo cards are not displayed under 1200px; GSAP forces a layout for every hidden element it animates.
+        const art = q('[data-hero-art] > *').filter(rendered)
+        const drifting = motionLevel() === 'full' ? q('[data-parallax]').filter(rendered) : []
+        const intro = gsap
           .timeline({ defaults: { ease, duration: 0.9 } })
           .from(q('[data-hero-header]'), { y: -24 * move, opacity: 0, duration: 0.7 })
           .from(q('[data-hero-line]'), move ? { yPercent: 110, stagger: 0.12, duration: 1 } : { opacity: 0, stagger: 0.12 }, '-=0.35')
           .from(q('[data-hero-fade]'), { y: 24 * move, opacity: 0, stagger: 0.1 }, '-=0.6')
-          .from(q('[data-hero-art] > *'), { y: 40 * move, opacity: 0, scale: move ? 0.96 : 1, stagger: 0.06, duration: 0.8 }, 0.35)
-        if (!move) return
+        if (art.length) intro.from(art, { y: 40 * move, opacity: 0, scale: move ? 0.96 : 1, stagger: 0.06, duration: 0.8 }, 0.35)
+        if (!move) return undefined
 
-        q('[data-parallax]').forEach((element) => {
+        const loops = visibleLoops()
+        drifting.forEach((element) => {
           gsap.to(element, {
             y: Number(element.dataset.parallax),
             ease: 'none',
             scrollTrigger: { trigger: element.closest('section'), start: 'top top', end: 'bottom top', scrub: 0.6 },
           })
         })
-        q('[data-twinkle]').forEach((element, index) => gsap.to(element, { opacity: 0.15, duration: 1.4, repeat: -1, yoyo: true, ease: 'sine.inOut', delay: 1.6 + index * 0.3 }))
+        q('[data-twinkle]').forEach((element, index) => loops.add(element, gsap.to(element, { opacity: 0.15, duration: 1.4, repeat: -1, yoyo: true, ease: 'sine.inOut', delay: 1.6 + index * 0.3 })))
         q('[data-float]').forEach((element, index) =>
-          gsap.to(element, { y: index % 2 ? 10 : -10, rotation: index % 2 ? -6 : 6, duration: 5 + index, repeat: -1, yoyo: true, ease: 'sine.inOut' }),
+          loops.add(element, gsap.to(element, { y: index % 2 ? 10 : -10, rotation: index % 2 ? -6 : 6, duration: 5 + index, repeat: -1, yoyo: true, ease: 'sine.inOut' })),
         )
         q('[data-marquee]').forEach((track) => {
           const loop = gsap.to(track, { xPercent: -50, duration: 32, ease: 'none', repeat: -1 })
           track.addEventListener('mouseenter', () => loop.timeScale(0.15))
           track.addEventListener('mouseleave', () => loop.timeScale(1))
+          // Watched on the strip around it: the track itself slides out to the left.
+          loops.add(track.parentElement, loop)
         })
+        return () => loops.stop()
       })
 
       const root = scope.current
@@ -83,38 +93,40 @@ function useScrollReveals(scope, ready) {
       if (!ready) return
       const q = gsap.utils.selector(scope)
       const mm = gsap.matchMedia()
-      mm.add(CONDITIONS, ({ conditions }) => {
-        const move = conditions.reduce ? 0 : 1
+      mm.add(CONDITIONS, (context) => {
+        const move = context.conditions.reduce ? 0 : 1
+        // In three passes: read what is displayed, write every start state, then make the scroll triggers (they measure
+        // the page). Mixed, the browser laid the whole page out again for each element (perf 2026-12-07).
+        const groups = q('[data-stagger]').map((group) => gsap.utils.toArray(group.children).filter(rendered))
+
+        const plays = []
+        const playAt = (trigger, start, tween) => plays.push({ trigger, start, once: true, onEnter: () => tween.play() })
         q('[data-reveal]').forEach((element) => {
-          gsap.from(element.children, { y: 36 * move, opacity: 0, stagger: 0.12, duration: 0.9, ease, scrollTrigger: { trigger: element, start: 'top 97%', once: true } })
+          playAt(element, 'top 97%', gsap.from(element.children, { y: 36 * move, opacity: 0, stagger: 0.12, duration: 0.9, ease, paused: true }))
         })
-        q('[data-stagger]').forEach((group) => {
-          const items = gsap.utils.toArray(group.children)
-          gsap.set(items, { y: 40 * move, opacity: 0 })
+        groups.forEach((items) => gsap.set(items, { y: 40 * move, opacity: 0 }))
+        q('[data-wipe]').forEach((element) => {
+          const wipe = move
+            ? gsap.fromTo(element, { clipPath: 'inset(0% 0% 100% 0% round 14px)' }, { clipPath: 'inset(0% 0% 0% 0% round 14px)', duration: 1.2, ease: 'power4.out', paused: true })
+            : gsap.from(element, { opacity: 0, duration: 0.8, paused: true })
+          playAt(element, 'top 85%', wipe)
+        })
+        if (move) {
+          q('[data-zoom]').forEach((element) => playAt(element, 'top 90%', gsap.from(element, { scale: 1.12, duration: 1.6, ease: 'power2.out', paused: true })))
+        }
+        // 2026-11-13: the decorative SVGs draw in, pulse and drift (svgMotion.js).
+        const removeSvgMotion = move ? animateSvgs(scope, context, motionLevel()) : undefined
+
+        plays.forEach((trigger) => ScrollTrigger.create(trigger))
+        groups.forEach((items) => {
           ScrollTrigger.batch(items, {
             start: 'top 97%',
             once: true,
             onEnter: (batch) => gsap.to(batch, { y: 0, opacity: 1, stagger: 0.08, duration: 0.8, ease, overwrite: true }),
           })
         })
-        q('[data-wipe]').forEach((element) => {
-          const trigger = { trigger: element, start: 'top 85%', once: true }
-          if (move) {
-            gsap.fromTo(element, { clipPath: 'inset(0% 0% 100% 0% round 14px)' }, { clipPath: 'inset(0% 0% 0% 0% round 14px)', duration: 1.2, ease: 'power4.out', scrollTrigger: trigger })
-          } else {
-            gsap.from(element, { opacity: 0, duration: 0.8, scrollTrigger: trigger })
-          }
-        })
-        let removePulses
-        if (move) {
-          q('[data-zoom]').forEach((element) => {
-            gsap.from(element, { scale: 1.12, duration: 1.6, ease: 'power2.out', scrollTrigger: { trigger: element, start: 'top 90%', once: true } })
-          })
-          // 2026-11-13: the decorative SVGs draw in, pulse and drift (svgMotion.js).
-          removePulses = animateSvgs(scope)
-        }
         ScrollTrigger.refresh()
-        return () => removePulses?.()
+        return removeSvgMotion
       })
     },
     { scope, dependencies: [ready], revertOnUpdate: true },
