@@ -34,12 +34,21 @@ export default {
     ctx.check(JSON.stringify(shown) === JSON.stringify(expected.map((course) => course.id)), `suggested: ${expected.map((course) => course.title).join(', ')}`)
     const lead = await page.$eval('[data-suggestions] p', (element) => element.textContent)
     ctx.check(job.requiredSkills.every((skill) => lead.includes(skill.name)), `the lead names the gap skills (${lead})`)
-    await page.waitForFunction(
-      (count) => [...document.querySelectorAll('main section')].find((card) => card.querySelector('p')?.textContent === 'Skills to explore')?.querySelector(':scope > p span')?.textContent === count,
-      { timeout: 10_000 },
-      String(gaps.size),
-    )
     await ctx.screenshot(page, '1-suggested')
+    await page.waitForFunction((count) => document.querySelector('main [data-stat="skills"]')?.textContent === count, { timeout: 10_000 }, String(gaps.size))
+    // 2026-12-07: "Suggested for me only" in the Filters dialog lists the same courses as results.
+    await page.click('[data-course-filters]')
+    await page.waitForSelector('[data-course-filter-groups] input[type="checkbox"]')
+    await page.evaluate(() => document.querySelector('[data-course-filter-groups] input[type="checkbox"]').click())
+    await page.waitForFunction(
+      (want) => JSON.stringify([...document.querySelectorAll('[data-catalogue] [data-course-card]')].map((card) => card.dataset.courseCard).sort()) === want,
+      { timeout: 10_000 },
+      JSON.stringify(expected.map((course) => course.id).sort()),
+    )
+    await ctx.screenshot(page, '2-suggested-only-dialog')
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('[role="dialog"]', { hidden: true })
+    await ctx.screenshot(page, '3-suggested-only')
     ctx.assertClean(handle.issues, 'candidate suggestions')
   },
 }

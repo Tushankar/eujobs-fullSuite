@@ -144,9 +144,10 @@ let everyNamespace = null
 /** Every namespace, in English and the current language; the first call loads them, later ones wait for that. */
 export function allNamespaces() {
   everyNamespace ??= loadEnglish().then((english) => {
-    // English that is already there (the first-paint part, with the Homepage CMS text over it) stays as it is.
+    // English that is already there (the first-paint part, with the Homepage CMS text over it) stays as it is. Silent:
+    // nothing on screen uses these yet, and an "added" event re-rendered the whole landing page (~0.9 s on a slow phone).
     for (const [namespace, data] of Object.entries(english)) {
-      if (!i18n.hasResourceBundle(DEFAULT_LANGUAGE, namespace)) i18n.addResourceBundle(DEFAULT_LANGUAGE, namespace, data)
+      if (!i18n.hasResourceBundle(DEFAULT_LANGUAGE, namespace)) i18n.addResourceBundle(DEFAULT_LANGUAGE, namespace, data, false, false, { silent: true, skipCopy: true })
     }
     return i18n.loadNamespaces(Object.keys(english))
   })

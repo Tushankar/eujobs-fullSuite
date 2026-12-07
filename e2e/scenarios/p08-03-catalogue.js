@@ -32,6 +32,27 @@ export default {
     ctx.check(!(await page.$eval('main', (main) => main.innerText)).includes('Learning Plus'), 'no "Learning Plus" pill')
     await ctx.screenshot(page, '1-catalogue-pln')
 
+    // 2026-12-07: the search bar finds a course by its title and shows the results only; the Filters dialog (a sheet
+    // on phones) narrows by level, and the filter shows as a chip that removes it.
+    const results = (ids) =>
+      page.waitForFunction((want) => JSON.stringify([...document.querySelectorAll('[data-catalogue] [data-course-card]')].map((card) => card.dataset.courseCard)) === want, { timeout: 10_000 }, JSON.stringify(ids))
+    await page.type('main input[type="search"]', paid.title)
+    await results([paid.id])
+    ctx.check(!(await page.$('[data-suggestions]')), 'a search hides Suggested for you')
+    await page.click('[data-course-filters]')
+    await page.waitForSelector('[data-course-filter-groups]', { visible: true })
+    await page.evaluate(() => [...document.querySelectorAll('[data-course-filter-groups] button')].find((button) => button.textContent === 'Advanced').click())
+    await page.waitForSelector('[data-course-filter-groups] button[aria-pressed="true"]')
+    await ctx.screenshot(page, '1b-filters-dialog')
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('[role="dialog"]', { hidden: true })
+    await waitForText(page, 'No courses match')
+    ctx.check((await page.$eval('[data-filter-chips] button', (chip) => chip.textContent)) === 'Advanced', 'the level filter shows as a chip')
+    await ctx.screenshot(page, '1c-no-match')
+    await page.click('[data-filter-chips] button')
+    await results([paid.id])
+    await ctx.screenshot(page, '1d-search-results')
+
     // The free preview opens without buying; the next lesson is locked.
     await page.goto(`${ctx.webUrl}/candidate/learning/${paid.id}`, { waitUntil: 'networkidle0' })
     await page.waitForSelector(`[data-lesson-row="${paid.lessons[1].id}"][data-state="locked"]`)
