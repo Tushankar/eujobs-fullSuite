@@ -177,7 +177,9 @@
     "email": "Email Address",
     "subscribe": "Subscribe",
     "note": "We send a confirmation link first. Unsubscribe at any time.",
-    "sent": "Almost done! Check your inbox and click the link to confirm your subscription."
+    "sentTitle": "Check your inbox",
+    "sentBody": "We sent a confirmation link to {{email}}. Open it to finish subscribing.",
+    "changeEmail": "Use a different email"
   },
   "pricing": {
     "details": "See full plan details"

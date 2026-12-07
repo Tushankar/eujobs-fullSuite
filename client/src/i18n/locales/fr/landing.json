@@ -182,7 +182,9 @@
     "email": "Adresse e-mail",
     "subscribe": "S’abonner",
     "note": "Nous envoyons d’abord un lien de confirmation. Désabonnement possible à tout moment.",
-    "sent": "Presque terminé ! Consultez votre boîte de réception et cliquez sur le lien pour confirmer votre abonnement."
+    "sentTitle": "Consultez votre boîte de réception",
+    "sentBody": "Nous avons envoyé un lien de confirmation à {{email}}. Ouvrez-le pour finaliser votre abonnement.",
+    "changeEmail": "Utiliser une autre adresse"
   },
   "pricing": {
     "details": "Voir le détail des offres"

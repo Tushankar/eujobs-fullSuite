@@ -1659,15 +1659,61 @@
   color: var(--destructive);
 }
 
+/* After subscribing: a plain bordered panel in the field's own colours (not a tinted bubble), with the address the
+   link went to and a way back to the form. */
 .newsletterDone {
-  max-width: 420px;
-  margin: 0;
-  padding: 14px 20px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  max-width: 496px;
+  padding: 16px 20px;
+  border: 1px solid light-dark(#e9ebef, var(--border));
   border-radius: 16px;
-  background: var(--accent);
+  background: light-dark(#fff, var(--card));
+}
+
+.newsletterDoneIcon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--primary);
+}
+
+.newsletterDoneText {
+  min-width: 0;
+}
+
+.newsletterDoneTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  color: light-dark(#161719, var(--foreground));
+}
+
+.newsletterDoneBody {
+  margin: 2px 0 0;
   font-size: 14px;
   line-height: 20px;
-  color: var(--accent-foreground);
+  color: light-dark(#6b7078, var(--muted-foreground));
+  overflow-wrap: anywhere;
+}
+
+.newsletterDoneLink {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.newsletterDoneLink:hover {
+  text-decoration: underline;
 }
 
 .footerContact {

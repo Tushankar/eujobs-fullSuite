@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { ArrowRight, ChevronDown, ChevronRight } from 'lucide-react'
+import { ArrowRight, ChevronDown, ChevronRight, MailCheck } from 'lucide-react'
 import { BRAND } from '@/app/brand.js'
 import careerGlass from '@/assets/landing/career-glass.webp'
 import careerPhoto from '@/assets/landing/career-photo.webp'
@@ -469,7 +469,7 @@ const toTop = () => window.scrollTo({ top: 0, behavior: window.matchMedia('(pref
 function Newsletter() {
   const { t, i18n } = useTranslation()
   const errorText = useErrorText()
-  const [subscribe, { isLoading, isSuccess }] = useSubscribeNewsletterMutation()
+  const [subscribe, { isLoading, isSuccess, reset }] = useSubscribeNewsletterMutation()
   const form = useFormState({ email: '' })
 
   function submit(event) {
@@ -486,9 +486,25 @@ function Newsletter() {
         {t('landing:newsletter.titleRest')} <span className={styles.accent}>{t('landing:newsletter.titleAccent')}</span>
       </h2>
       {isSuccess ? (
-        <p className={styles.newsletterDone} role="status">
-          {t('landing:newsletter.sent')}
-        </p>
+        <div className={styles.newsletterDone} role="status">
+          <MailCheck className={styles.newsletterDoneIcon} size={20} strokeWidth={1.75} aria-hidden="true" />
+          <div className={styles.newsletterDoneText}>
+            <p className={styles.newsletterDoneTitle}>{t('landing:newsletter.sentTitle')}</p>
+            <p className={styles.newsletterDoneBody}>
+              {t('landing:newsletter.sentBody', { email: form.values.email.trim() })}
+            </p>
+            <button
+              type="button"
+              className={styles.newsletterDoneLink}
+              onClick={() => {
+                form.set('email', '')
+                reset()
+              }}
+            >
+              {t('landing:newsletter.changeEmail')}
+            </button>
+          </div>
+        </div>
       ) : (
         <form className={styles.newsletterForm} onSubmit={submit} noValidate>
           <div className={styles.newsletterField}>
