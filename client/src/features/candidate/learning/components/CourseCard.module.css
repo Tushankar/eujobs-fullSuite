@@ -1,4 +1,5 @@
 .card {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -86,10 +87,12 @@
   margin-top: 10px;
 }
 
-/* Price or progress on the left, the action on the right; a long translated label ("Reprendre la formation") wraps below. */
+/*
+ * Price or progress on the left, the action on the right. A narrow card stacks them (the container rule at the end),
+ * so every card of a row breaks the same way, whatever the length of its button label.
+ */
 .footer {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px 16px;
@@ -113,7 +116,7 @@
 
 .progress {
   display: grid;
-  flex: 1 1 120px;
+  flex: 1 1 0;
   gap: 6px;
   min-width: 0;
 }
@@ -135,6 +138,17 @@
 
 .fillDone {
   background: var(--success-fg);
+}
+
+@container (max-width: 319px) {
+  .footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .progress {
+    flex: none;
+  }
 }
 
 /* Phones (owner 2026-11-16): 16 px side padding, so nested boxes do not stack wide gaps. */

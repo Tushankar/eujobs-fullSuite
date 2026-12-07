@@ -8,9 +8,23 @@
   color: var(--primary-hover);
 }
 
-/* The progress figures beside the title: the number over its label, ruled apart. */
+/* The title with the progress figures beside it; the figures keep their width and the text takes the rest. */
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 40px;
+}
+
+.title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The progress figures: the number over its label, ruled apart. */
 .stats {
   display: flex;
+  flex: none;
   margin: 0;
 }
 
@@ -225,7 +239,13 @@
 }
 
 @media (max-width: 767px) {
+  .head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
   .stat {
+    flex: 1;
     padding: 0 14px;
   }
 

@@ -70,20 +70,17 @@ export default function LearningPage() {
 
   return (
     <>
-      <PageTitle
-        title={t('catalogue.title')}
-        description={t('catalogue.description')}
-        actions={
-          <dl className={styles.stats}>
-            {stats.map((stat) => (
-              <div key={stat.id} className={styles.stat}>
-                <dt>{stat.label}</dt>
-                <dd data-stat={stat.id}>{stat.loading ? <Skeleton width={20} height={18} /> : format.number(stat.value ?? 0)}</dd>
-              </div>
-            ))}
-          </dl>
-        }
-      />
+      <div className={styles.head}>
+        <PageTitle className={styles.title} title={t('catalogue.title')} description={t('catalogue.description')} />
+        <dl className={styles.stats}>
+          {stats.map((stat) => (
+            <div key={stat.id} className={styles.stat}>
+              <dt>{stat.label}</dt>
+              <dd data-stat={stat.id}>{stat.loading ? <Skeleton width={20} height={18} /> : format.number(stat.value ?? 0)}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
 
       <TextField
         variant="filter"

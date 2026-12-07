@@ -44,21 +44,29 @@ export default {
     ctx.check(listed.includes(done.id) && !listed.includes(started.id), 'My courses lists the finished course only')
     // The Continue cards sit in the same columns as the course cards below them.
     const aligned = await page.evaluate(() => {
-      const lefts = (selector) => [...new Set([...document.querySelectorAll(selector)].map((card) => Math.round(card.getBoundingClientRect().left)))].sort((a, b) => a - b)
-      const widths = (selector) => [...new Set([...document.querySelectorAll(selector)].map((card) => Math.round(card.getBoundingClientRect().width)))]
+      // offsetLeft / offsetWidth: the layout box, whatever the entrance animation is doing to the card.
+      const lefts = (selector) => [...new Set([...document.querySelectorAll(selector)].map((card) => card.offsetLeft))].sort((a, b) => a - b)
+      const widths = (selector) => [...new Set([...document.querySelectorAll(selector)].map((card) => card.offsetWidth))]
       return { continueLefts: lefts('[data-continue-course]'), courseLefts: lefts('[data-catalogue] [data-course-card]'), widths: widths('[data-continue-course], [data-catalogue] [data-course-card]') }
     })
     ctx.check(aligned.widths.length === 1 && aligned.continueLefts.every((left) => aligned.courseLefts.includes(left)), `Continue cards share the catalogue's columns and width (${JSON.stringify(aligned)})`)
     await ctx.screenshot(page, '1-learning')
     if (ctx.viewport === 'D') {
-      await page.setViewport({ width: 1366, height: 768 })
-      await waitForSettled(page)
-      await handle.checkOverflow()
-      await ctx.screenshot(page, '1b-learning-1366')
-      await page.setViewport({ width: 1100, height: 768 })
-      await waitForSettled(page)
-      await handle.checkOverflow()
-      await ctx.screenshot(page, '1c-learning-1100')
+      for (const size of [1366, 1280, 1100, 800]) {
+        await page.setViewport({ width: size, height: 768 })
+        await waitForSettled(page)
+        await handle.checkOverflow()
+        // Every Continue card of the first row ends with its button on the same line.
+        const buttons = await page.$$eval('[data-continue-course] a[data-variant]', (links) => links.slice(0, 2).map((link) => Math.round(link.getBoundingClientRect().bottom)))
+        ctx.check(new Set(buttons).size === 1, `${size}px: the Continue buttons share a baseline (${buttons.join(', ')})`)
+        const head = await page.evaluate(() => {
+          const text = document.querySelector('main [data-page-title]').getBoundingClientRect()
+          const stats = document.querySelector('main [data-stat]').closest('dl').getBoundingClientRect()
+          return text.right <= stats.left || text.bottom <= stats.top
+        })
+        ctx.check(head, `${size}px: the stats do not overlap the title text`)
+        await ctx.screenshot(page, `1-learning-${size}`)
+      }
     }
 
     await page.setViewport({ width, height })
