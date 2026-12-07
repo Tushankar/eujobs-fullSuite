@@ -75,6 +75,18 @@ textarea {
   color: inherit;
 }
 
+/* Autofill (2026-12-07): Chrome/Edge paint an autofilled field with their own light-blue (dark mode: slate) box and
+   text colour, which shows as a square inside our rounded fields. The very long delay holds that tint back on every
+   field app-wide, so each keeps its own background and text colour. Fields that also paint a cover shadow
+   (Field.module.css, the landing newsletter) keep doing so. */
+input:-webkit-autofill,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  transition:
+    background-color 600000s 0s,
+    color 600000s 0s;
+}
+
 /* iOS (Safari and Chrome, both WebKit) zooms into any field under 16px on focus and never zooms back
    out. iOS-only query, so desktop and Android keep the designed 13–14px; pinch-zoom still works. */
 @supports (-webkit-touch-callout: none) {
