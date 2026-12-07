@@ -49,25 +49,46 @@
     "title": "Desarrolla las habilidades para tu próximo paso.",
     "description": "Cursos vinculados a carencias reales de los puestos, con lecciones prácticas, evaluaciones breves e insignias de finalización que tú controlas.",
     "allTitle": "Explora todos los cursos",
-    "allLead": "Elige un nivel acorde con tu experiencia y tu objetivo de aprendizaje.",
     "allLevels": "Todos los niveles",
     "levelLabel": "Nivel del curso",
     "emptyTitle": "Aún no hay cursos de este nivel",
     "emptyText": "Elige otro nivel o vuelve cuando se publiquen nuevos cursos.",
-    "note": "Los cursos son compras únicas. No forman parte del plan Plus."
+    "note": "Los cursos son compras únicas. No forman parte del plan Plus.",
+    "searchLabel": "Buscar cursos",
+    "searchPlaceholder": "Busca cursos por título, habilidad o tema",
+    "results": "Resultados",
+    "count_one": "{{count}} curso",
+    "count_many": "{{count}} cursos",
+    "count_other": "{{count}} cursos",
+    "noMatchText": "Prueba con otra búsqueda o quita un filtro.",
+    "clearAll": "Borrar todo",
+    "removeFilter": "Quitar filtro: {{name}}"
+  },
+  "filters": {
+    "button": "Filtros",
+    "title": "Filtrar cursos",
+    "topic": "Tema",
+    "allTopics": "Todos los temas",
+    "show": "Mostrar",
+    "suggestedOnly": "Solo sugeridos para mí",
+    "suggestedChip": "Sugeridos para mí",
+    "clear": "Borrar filtros",
+    "apply_one": "Mostrar {{count}} curso",
+    "apply_many": "Mostrar {{count}} cursos",
+    "apply_other": "Mostrar {{count}} cursos"
+  },
+  "continue": {
+    "title": "Sigue aprendiendo"
   },
   "stats": {
     "inProgress": "Cursos en progreso",
-    "inProgressCaption": "Continúa cuando te venga bien",
     "inProgressCaptionRecruiter": "Continúa desde tu última lección",
     "badges": "Insignias de finalización",
-    "badgesCaption": "Separadas de las habilidades del perfil",
     "certificates": "Certificados obtenidos",
     "certificatesCaption": "Pruebas de conocimientos superadas",
     "streams": "Itinerarios especializados",
     "streamsCaption": "Formación centrada en puestos y sectores",
-    "skills": "Habilidades por explorar",
-    "skillsCaption": "Según las carencias de los puestos que guardaste, a los que te postulaste o con los que eres compatible"
+    "skills": "Habilidades por explorar"
   },
   "curriculum": {
     "done": "Completada",

@@ -49,25 +49,46 @@
     "title": "Développez les compétences de votre prochaine étape.",
     "description": "Des formations liées à de vrais écarts de compétences, avec des leçons pratiques, des évaluations courtes et des badges d’achèvement que vous contrôlez.",
     "allTitle": "Découvrez toutes les formations",
-    "allLead": "Choisissez un niveau adapté à votre expérience et à votre objectif.",
     "allLevels": "Tous les niveaux",
     "levelLabel": "Niveau de la formation",
     "emptyTitle": "Aucune formation à ce niveau pour l’instant",
     "emptyText": "Choisissez un autre niveau, ou revenez quand de nouvelles formations seront publiées.",
-    "note": "Les formations sont des achats uniques. Elles ne font pas partie du plan Plus."
+    "note": "Les formations sont des achats uniques. Elles ne font pas partie du plan Plus.",
+    "searchLabel": "Rechercher des formations",
+    "searchPlaceholder": "Recherchez par titre, compétence ou thème",
+    "results": "Résultats",
+    "count_one": "{{count}} formation",
+    "count_many": "{{count}} formations",
+    "count_other": "{{count}} formations",
+    "noMatchText": "Essayez une autre recherche ou retirez un filtre.",
+    "clearAll": "Tout effacer",
+    "removeFilter": "Retirer le filtre : {{name}}"
+  },
+  "filters": {
+    "button": "Filtres",
+    "title": "Filtrer les formations",
+    "topic": "Thème",
+    "allTopics": "Tous les thèmes",
+    "show": "Afficher",
+    "suggestedOnly": "Uniquement les suggestions pour moi",
+    "suggestedChip": "Suggérées pour moi",
+    "clear": "Effacer les filtres",
+    "apply_one": "Afficher {{count}} formation",
+    "apply_many": "Afficher {{count}} formations",
+    "apply_other": "Afficher {{count}} formations"
+  },
+  "continue": {
+    "title": "Poursuivez votre apprentissage"
   },
   "stats": {
     "inProgress": "Formations en cours",
-    "inProgressCaption": "Reprenez quand cela vous convient",
     "inProgressCaptionRecruiter": "Reprenez à votre dernière leçon",
     "badges": "Badges d’achèvement",
-    "badgesCaption": "Distincts des compétences du profil",
     "certificates": "Certificats obtenus",
     "certificatesCaption": "Contrôles des connaissances réussis",
     "streams": "Parcours spécialisés",
     "streamsCaption": "Formations axées sur les métiers et les secteurs",
-    "skills": "Compétences à explorer",
-    "skillsCaption": "Selon les écarts dans les postes enregistrés, auxquels vous avez postulé ou qui vous correspondent"
+    "skills": "Compétences à explorer"
   },
   "curriculum": {
     "done": "Terminée",

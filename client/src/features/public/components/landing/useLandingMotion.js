@@ -144,7 +144,10 @@ export function useCountUp(ref, value, render) {
     () => {
       const element = ref.current
       if (!element || value == null) return
-      element.textContent = render(value)
+      // Only when it differs (a count that ran before): a write here made every count's scroll trigger lay the page
+      // out again (perf 2026-12-07).
+      const text = render(value)
+      if (element.textContent !== text) element.textContent = text
       if (value === 0 || window.matchMedia(CONDITIONS.reduce).matches) return
       const counter = { n: 0 }
       gsap.to(counter, {

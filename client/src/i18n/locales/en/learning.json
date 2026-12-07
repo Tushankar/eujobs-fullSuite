@@ -44,25 +44,44 @@
     "title": "Build the skills behind your next move.",
     "description": "Courses connected to real role gaps, with practical lessons, short assessments, and completion badges you control.",
     "allTitle": "Explore all courses",
-    "allLead": "Choose a level that matches your experience and learning goal.",
     "allLevels": "All levels",
     "levelLabel": "Course level",
     "emptyTitle": "No courses at this level yet",
     "emptyText": "Choose another level, or come back when new courses are published.",
-    "note": "Courses are one-time purchases. They are not part of the Plus plan."
+    "note": "Courses are one-time purchases. They are not part of the Plus plan.",
+    "searchLabel": "Search courses",
+    "searchPlaceholder": "Search courses by title, skill or topic",
+    "results": "Results",
+    "count_one": "{{count}} course",
+    "count_other": "{{count}} courses",
+    "noMatchText": "Try a different search or remove a filter.",
+    "clearAll": "Clear all",
+    "removeFilter": "Remove filter: {{name}}"
+  },
+  "filters": {
+    "button": "Filters",
+    "title": "Filter courses",
+    "topic": "Topic",
+    "allTopics": "All topics",
+    "show": "Show",
+    "suggestedOnly": "Suggested for me only",
+    "suggestedChip": "Suggested for me",
+    "clear": "Clear filters",
+    "apply_one": "Show {{count}} course",
+    "apply_other": "Show {{count}} courses"
+  },
+  "continue": {
+    "title": "Continue learning"
   },
   "stats": {
     "inProgress": "Courses in progress",
-    "inProgressCaption": "Continue whenever it suits you",
     "inProgressCaptionRecruiter": "Continue from your last lesson",
     "badges": "Completion badges",
-    "badgesCaption": "Kept separate from profile skills",
     "certificates": "Certificates earned",
     "certificatesCaption": "Completed knowledge checks",
     "streams": "Specialist streams",
     "streamsCaption": "Role and industry-focused learning",
-    "skills": "Skills to explore",
-    "skillsCaption": "Based on gaps in roles you saved, applied to or match"
+    "skills": "Skills to explore"
   },
   "curriculum": {
     "done": "Completed",
