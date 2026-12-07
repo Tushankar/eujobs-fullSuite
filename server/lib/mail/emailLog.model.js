@@ -19,5 +19,7 @@ const emailLogSchema = new Schema(
 // The 24 h cap (OD9) counts by class; the per-address resend limits (M-001) count by recipient.
 emailLogSchema.index({ class: 1, createdAt: 1 })
 emailLogSchema.index({ to: 1, createdAt: -1 })
+// 2026-12-07: the newsletter's own daily cap on confirmation emails counts by type.
+emailLogSchema.index({ type: 1, createdAt: 1 })
 
 export const EmailLog = mongoose.model('EmailLog', emailLogSchema)

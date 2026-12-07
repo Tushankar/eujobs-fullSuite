@@ -17,7 +17,8 @@ const tokenBody = validate({ body: z.object({ token: z.string().regex(/^[a-f0-9]
 /* POST /newsletter (10 an hour per IP), /newsletter/confirm and /newsletter/unsubscribe: no session. */
 export const publicRouter = Router()
 
-const subscribeBody = z.object({ email: z.email().trim().toLowerCase().max(LIMITS.email.max), language: siteLanguage.catch('en') })
+// Trimmed before the format check (zod runs them in order), so " you@site.eu " is accepted.
+const subscribeBody = z.object({ email: z.string().trim().toLowerCase().max(LIMITS.email.max).pipe(z.email()), language: siteLanguage.catch('en') })
 
 publicRouter.post('/', newsletterPerIp, validate({ body: subscribeBody }), async (req, res) => {
   const language = ENUMS.language.includes(req.body.language) ? req.body.language : 'en'

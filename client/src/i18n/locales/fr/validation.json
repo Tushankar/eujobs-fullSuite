@@ -21,7 +21,8 @@
     },
     "email": {
       "required": "Saisissez votre adresse e-mail.",
-      "invalid": "Saisissez une adresse e-mail valide, comme vous@exemple.com."
+      "invalid": "Saisissez une adresse e-mail valide, comme vous@exemple.com.",
+      "undeliverable": "Ce domaine ne peut pas recevoir d'e-mails. Vérifiez l'adresse."
     },
     "password": {
       "required": "Saisissez votre mot de passe.",

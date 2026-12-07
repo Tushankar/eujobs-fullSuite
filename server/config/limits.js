@@ -254,7 +254,9 @@ export const LIMITS = {
   sector: { name: { min: 2, max: 60 }, max: 60, picks: 5 },
   // 2026-11-24: sector sites (admin › Website › Sites): the domain, the hero's first line and its intro per language.
   site: { host: { max: 100 }, title: { max: 60 }, text: { max: 300 } },
-  newsletter: { perIp: { windowMs: HOUR, limit: 10 }, confirmTtlMs: 7 * 24 * HOUR },
+  // 2026-12-07: confirmation emails skip the non-critical cap, so they have their own: 3 a day per address, 150 a day in
+  // all (Gmail SMTP allows about 500), and a DNS check that the domain takes mail.
+  newsletter: { perIp: { windowMs: HOUR, limit: 10 }, confirmTtlMs: 7 * 24 * HOUR, confirmsPerAddressPer24h: 3, confirmsPer24h: 150, dnsTimeoutMs: 3000 },
   // 2026-11-19: newsletter issues. One batch of mail a minute (Gmail SMTP allows about 500 a day, Workspace 2000).
   newsletterIssue: {
     subject: { max: 120 },

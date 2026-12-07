@@ -21,7 +21,8 @@
     },
     "email": {
       "required": "Enter your email address.",
-      "invalid": "Enter a valid email address, like you@example.com."
+      "invalid": "Enter a valid email address, like you@example.com.",
+      "undeliverable": "This email domain can't receive mail. Check the address for typos."
     },
     "password": {
       "required": "Enter your password.",

@@ -21,7 +21,8 @@
     },
     "email": {
       "required": "Introduce tu correo electrónico.",
-      "invalid": "Introduce un correo válido, como tu@ejemplo.com."
+      "invalid": "Introduce un correo válido, como tu@ejemplo.com.",
+      "undeliverable": "Este dominio de correo no puede recibir mensajes. Revisa si la dirección tiene erratas."
     },
     "password": {
       "required": "Introduce tu contraseña.",
