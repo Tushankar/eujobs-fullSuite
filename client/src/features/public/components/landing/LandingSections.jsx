@@ -485,6 +485,7 @@ function Envelope() {
     <svg viewBox="0 0 64 44" width={LETTER.width} height={LETTER.height} overflow="visible" aria-hidden="true">
       <rect x="1" y="1" width="62" height="42" rx="6" className={styles.letterBack} />
       <path d={FLAP} className={styles.letterFlap} data-letter-flap-open />
+      <g data-letter-paper>
         <rect x="10" y="5" width="44" height="30" rx="2.5" className={styles.letterPaper} />
         <path d="M17 13h30M17 19h22" className={styles.letterLines} />
       </g>
