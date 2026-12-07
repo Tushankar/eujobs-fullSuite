@@ -53,17 +53,27 @@ export function visibleLoops() {
 /**
  * Setup that waits until its element is within a screen of the viewport: `add(element, setup)`, `stop()`. The page
  * prepares what is about to be seen instead of every section in one long task at load.
+ * Owner 2026-12-07 (option 3): at load several drawings come near at once and their setups made one ~160 ms task on a
+ * slow CPU. Now the top-most runs at once, as before, and each of the others in its own task right after.
  */
 export function nearScreen() {
   const setups = new Map()
+  const queue = []
+  let timer = null
+  const runNext = () => {
+    timer = null
+    queue.shift()?.()
+    if (queue.length) timer = setTimeout(runNext, 0)
+  }
   const observer = new IntersectionObserver(
     (entries) => {
-      for (const { target, isIntersecting } of entries) {
-        if (!isIntersecting) continue
+      const near = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+      for (const { target } of near) {
         observer.unobserve(target)
-        setups.get(target)()
+        queue.push(setups.get(target))
         setups.delete(target)
       }
+      if (queue.length && timer === null) runNext()
     },
     { rootMargin: '100% 0px' },
   )
@@ -72,6 +82,11 @@ export function nearScreen() {
       setups.set(element, setup)
       observer.observe(element)
     },
-    stop: () => observer.disconnect(),
+    stop: () => {
+      observer.disconnect()
+      clearTimeout(timer)
+      timer = null
+      queue.length = 0
+    },
   }
 }
