@@ -1,4 +1,5 @@
 import { createBrowserRouter, redirect } from 'react-router-dom'
+import { allNamespaces } from '@/i18n/index.js'
 import HydrateFallback from '@/components/layout/HydrateFallback.jsx'
 import RouteError from '@/components/layout/RouteError.jsx'
 import { WORKSPACES } from './workspaces.js'
@@ -81,7 +82,13 @@ const routes = [
 // fails shows RouteError with a Reload button (perf 2026-11-24).
 // 2026-11-24: on a sector site the root loader sends pages it does not serve to the main site (app/site.js); it runs on
 // every navigation (a path change alone would not run a parent loader again), reading the cached site answer.
+// Perf 2026-12-07: the landing page paints before all translations are in; any other page waits for them here.
+async function rootLoader(args) {
+  if (new URL(args.request.url).pathname !== '/') await allNamespaces()
+  return siteLoader(args)
+}
+
 export const router = createBrowserRouter([
-  { element: <Root />, loader: siteLoader, shouldRevalidate: () => true, ErrorBoundary: RouteError, children: routes.map((route) => ({ ...route, HydrateFallback })) },
+  { element: <Root />, loader: rootLoader, shouldRevalidate: () => true, ErrorBoundary: RouteError, children: routes.map((route) => ({ ...route, HydrateFallback })) },
 ])
 setRouter(router)
