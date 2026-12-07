@@ -1,0 +1,62 @@
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  padding: 0 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--text-label);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* One choice of a group: an outlined pill, filled with the text colour when picked. */
+.choice {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: var(--card);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--foreground);
+  cursor: pointer;
+  transition:
+    background-color var(--transition),
+    border-color var(--transition),
+    color var(--transition);
+}
+
+.choice:hover {
+  background: var(--muted);
+}
+
+.choice[aria-pressed='true'] {
+  border-color: var(--foreground);
+  background: var(--foreground);
+  color: var(--card);
+}
+
+/* Phones: 44 px touch targets. */
+@media (max-width: 559px) {
+  .choice {
+    min-height: 44px;
+    padding: 0 16px;
+  }
+}

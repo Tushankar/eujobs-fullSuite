@@ -2,53 +2,45 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 20px;
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background: var(--card);
 }
 
-.header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 64px;
-}
-
-.headerCompact {
-  min-height: 55px;
-}
-
-.tile {
-  display: inline-flex;
-  flex-shrink: 0;
-  padding: 2px 0;
-  color: var(--muted-foreground);
-}
-
-.badges {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
+.cover {
+  position: relative;
+  flex: none;
+  height: 132px;
+  background: var(--secondary);
 }
 
 .photo {
+  display: block;
   width: 100%;
-  height: 129px;
-  border-radius: 10px;
+  height: 100%;
   object-fit: cover;
-  filter: blur(2px);
 }
 
-.title {
-  padding-top: 10px;
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 28px;
-  color: var(--foreground);
+.noCover {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--muted-foreground);
+}
+
+.badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px 20px 20px;
 }
 
 .meta {
@@ -56,83 +48,98 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0 8px;
-  padding-top: 8px;
   font-size: 12px;
   line-height: 16px;
   color: var(--muted-foreground);
 }
 
+.title {
+  padding-top: 6px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+  color: var(--foreground);
+}
+
 .summary {
-  padding-top: 16px;
-  font-size: 14px;
-  line-height: 24px;
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 20px;
   color: var(--muted-foreground);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .summarySkeleton {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 23px 0 7px;
+  gap: 12px;
+  padding: 14px 0 4px;
 }
 
+.match {
+  align-self: flex-start;
+  margin-top: 10px;
+}
+
+/* Price or progress on the left, the action on the right; a long translated label ("Reprendre la formation") wraps below. */
 .footer {
-  margin-top: auto;
-  padding-top: 15px;
-}
-
-.priceRow {
   display: flex;
-  align-items: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 12px 16px;
+  margin-top: auto;
   padding-top: 16px;
-  border-top: 1px solid var(--border);
-}
-
-.priceLabel {
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 15px;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
 }
 
 .price {
-  padding-top: 4px;
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: 18px;
   font-weight: 800;
-  line-height: 32px;
+  line-height: 24px;
   color: var(--foreground);
 }
 
 .access {
-  padding-bottom: 4px;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 16px;
-  text-align: right;
   color: var(--muted-foreground);
 }
 
-.actions {
+.progress {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  padding-top: 20px;
+  flex: 1 1 120px;
+  gap: 6px;
+  min-width: 0;
 }
 
-/* Half the card, or wider when a translated label needs it ("Reprendre la formation"). */
-.actions > * {
-  min-width: max-content;
-  max-width: 100%;
+.track {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--secondary);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary-strong);
+}
+
+.fillDone {
+  background: var(--success-fg);
 }
 
 /* Phones (owner 2026-11-16): 16 px side padding, so nested boxes do not stack wide gaps. */
 @media (max-width: 599px) {
-  .card {
-    padding-right: 16px;
-    padding-left: 16px;
+  .body {
+    padding: 16px;
   }
 }
