@@ -38,8 +38,9 @@
     "activeCaption": "sur {{total}} alertes",
     "sent": "Offres envoyées",
     "sentCaption": "{{days}} derniers jours",
-    "left": "Alertes restantes",
-    "leftCaption": "Vous pouvez en garder jusqu’à {{max}}"
+    "left": "Alertes que vous pouvez encore créer",
+    "leftCaption": "Jusqu’à {{max}} à la fois, pas par mois",
+    "leftFull": "Limite atteinte. Supprimez une alerte pour en créer une autre."
   },
   "card": {
     "switch": "Alerte activée : {{name}}",

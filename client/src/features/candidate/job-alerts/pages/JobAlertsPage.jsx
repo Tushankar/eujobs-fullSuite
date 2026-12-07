@@ -62,6 +62,7 @@ export default function JobAlertsPage() {
   const show = SHOW.includes(params.get('show')) && !paused ? params.get('show') : 'all'
   const shown = alerts.filter((alert) => show === 'all' || alert.active === (show === 'active'))
   const { summary } = data
+  const left = Math.max(0, summary.max - alerts.length)
 
   return (
     <div>
@@ -93,7 +94,13 @@ export default function JobAlertsPage() {
             <div className={styles.stats} data-alert-stats>
               <StatCard label={t('jobAlerts:stats.active')} value={activeCount} caption={t('jobAlerts:stats.activeCaption', { total: alerts.length })} icon={Bell} />
               <StatCard label={t('jobAlerts:stats.sent')} value={summary.sentRecently} caption={t('jobAlerts:stats.sentCaption', { days: summary.days })} icon={Mail} />
-              <StatCard label={t('jobAlerts:stats.left')} value={Math.max(0, summary.max - alerts.length)} caption={t('jobAlerts:stats.leftCaption', { max: summary.max })} icon={ListChecks} />
+              {/* The limit is alerts held at once (active and paused), not a monthly allowance; at the limit, what to do. */}
+              <StatCard
+                label={t('jobAlerts:stats.left')}
+                value={left}
+                caption={left > 0 ? t('jobAlerts:stats.leftCaption', { max: summary.max }) : t('jobAlerts:stats.leftFull')}
+                icon={ListChecks}
+              />
             </div>
           )}
           {!paused && (

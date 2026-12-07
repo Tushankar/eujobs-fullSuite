@@ -38,8 +38,9 @@
     "activeCaption": "of {{total}} alerts",
     "sent": "Jobs sent",
     "sentCaption": "Last {{days}} days",
-    "left": "Alerts left",
-    "leftCaption": "You can keep up to {{max}}"
+    "left": "Alerts you can still add",
+    "leftCaption": "Up to {{max}} at once, not per month",
+    "leftFull": "Limit reached. Delete an alert to add a new one."
   },
   "card": {
     "switch": "Alert on: {{name}}",
