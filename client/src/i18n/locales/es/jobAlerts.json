@@ -27,8 +27,42 @@
   },
   "active": "Activa",
   "paused": "En pausa",
-  "pause": "Pausar alerta",
-  "resume": "Reanudar alerta",
+  "tabs": {
+    "label": "Mostrar alertas",
+    "all": "Todas {{count}}",
+    "active": "Activas {{count}}",
+    "paused": "En pausa {{count}}"
+  },
+  "stats": {
+    "active": "Alertas activas",
+    "activeCaption": "de {{total}} alertas",
+    "sent": "Ofertas enviadas",
+    "sentCaption": "Últimos {{days}} días",
+    "left": "Alertas disponibles",
+    "leftCaption": "de {{max}} en tu plan"
+  },
+  "card": {
+    "switch": "Alerta activada: {{name}}",
+    "more": "Más acciones: {{name}}",
+    "edit": "Editar alerta",
+    "search": "Abrir como búsqueda",
+    "delete": "Eliminar alerta",
+    "keywords": "Palabras clave",
+    "sectors": "Sectores",
+    "lastSent": "Último correo {{time}}",
+    "sentCount_one": "{{count}} oferta en {{days}} días",
+    "sentCount_many": "{{count}} ofertas en {{days}} días",
+    "sentCount_other": "{{count}} ofertas en {{days}} días",
+    "noneYet": "Aún no se ha enviado ninguna oferta",
+    "pausedOn": "En pausa desde el {{date}} · sin correos mientras esté en pausa",
+    "pausedNoDate": "Sin correos mientras esté en pausa",
+    "seeMatching": "Ver ofertas que coinciden",
+    "recent": "Ofertas recientes",
+    "recentEmpty": "Aún no hay ofertas enviadas. Aparecerán aquí cuando la alerta las envíe.",
+    "closed": "Cerrada",
+    "noneInTab": "No hay alertas aquí."
+  },
+  "footnote": "Las alertas se envían a tu correo de inicio de sesión. Cada oferta se envía una sola vez por alerta.",
   "edit": "Editar alerta: {{name}}",
   "delete": "Eliminar alerta: {{name}}",
   "planPaused": {
@@ -50,6 +84,13 @@
     "keywords": "Palabras clave",
     "keywordsPlaceholder": "Puesto, habilidades o empresa",
     "keywordsHint": "Cada palabra debe aparecer en el puesto, la empresa, las habilidades, la ciudad, la modalidad, el nivel o el sector.",
+    "keywordsAdd": "Escribe una palabra y pulsa Intro",
+    "removeKeyword": "Quitar {{word}}",
+    "frequencyHint": {
+      "instant": "Un correo por cada oferta nueva, en cuanto se publica.",
+      "daily": "Un correo al día a las 08:00 con hasta {{max}} ofertas nuevas.",
+      "weekly": "Un correo cada lunes a las 08:00 con hasta {{max}} ofertas nuevas."
+    },
     "city": "Ciudad (opcional)",
     "cityHint": "Déjala vacía para todo el país.",
     "frequency": "Frecuencia",

@@ -27,8 +27,41 @@
   },
   "active": "Active",
   "paused": "Paused",
-  "pause": "Pause alert",
-  "resume": "Resume alert",
+  "tabs": {
+    "label": "Show alerts",
+    "all": "All {{count}}",
+    "active": "Active {{count}}",
+    "paused": "Paused {{count}}"
+  },
+  "stats": {
+    "active": "Active alerts",
+    "activeCaption": "of {{total}} alerts",
+    "sent": "Jobs sent",
+    "sentCaption": "Last {{days}} days",
+    "left": "Alerts left",
+    "leftCaption": "of {{max}} on your plan"
+  },
+  "card": {
+    "switch": "Alert on: {{name}}",
+    "more": "More actions: {{name}}",
+    "edit": "Edit alert",
+    "search": "Open as job search",
+    "delete": "Delete alert",
+    "keywords": "Keywords",
+    "sectors": "Sectors",
+    "lastSent": "Last email {{time}}",
+    "sentCount_one": "{{count}} job in {{days}} days",
+    "sentCount_other": "{{count}} jobs in {{days}} days",
+    "noneYet": "No jobs sent yet",
+    "pausedOn": "Paused on {{date}} · no emails while paused",
+    "pausedNoDate": "No emails while paused",
+    "seeMatching": "See matching jobs",
+    "recent": "Recent jobs",
+    "recentEmpty": "No jobs sent yet. They show here once the alert emails them.",
+    "closed": "Closed",
+    "noneInTab": "No alerts here."
+  },
+  "footnote": "Alerts email your sign-in address. Each job is sent once per alert.",
   "edit": "Edit alert: {{name}}",
   "delete": "Delete alert: {{name}}",
   "planPaused": {
@@ -50,6 +83,13 @@
     "keywords": "Keywords",
     "keywordsPlaceholder": "Job title, skills or company",
     "keywordsHint": "Each word must appear in the job’s title, company, skills, city, work model, level or industry.",
+    "keywordsAdd": "Type a word, then press Enter",
+    "removeKeyword": "Remove {{word}}",
+    "frequencyHint": {
+      "instant": "An email for each new job, as soon as it is published.",
+      "daily": "One email a day at 08:00 with up to {{max}} new jobs.",
+      "weekly": "One email every Monday at 08:00 with up to {{max}} new jobs."
+    },
     "city": "City (optional)",
     "cityHint": "Leave empty to match the whole country.",
     "frequency": "How often",
