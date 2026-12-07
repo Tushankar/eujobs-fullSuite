@@ -1,7 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { config } from '../../config/env.js'
 import { LIMITS } from '../../config/limits.js'
-import { AppError } from '../../lib/errors.js'
+import { canReceiveMail } from '../../lib/emailDomain.js'
+import { AppError, fieldError } from '../../lib/errors.js'
+import { EmailLog } from '../../lib/mail/emailLog.model.js'
 import { sendEmail } from '../../lib/mailer.js'
 import { findPage } from '../../lib/pages.js'
 import { NewsletterSubscriber } from './newsletter.model.js'
@@ -12,13 +14,36 @@ import { NewsletterSubscriber } from './newsletter.model.js'
  * newsletter.issues.js; every issue carries the subscriber's own unsubscribe key.
  */
 const MINUTE = 60 * 1000
+const DAY = 24 * 60 * MINUTE
 const hash = (token) => createHash('sha256').update(token).digest('hex')
+
+const sentConfirms = (since, to) => ({ type: 'newsletter_confirm', status: 'sent', createdAt: { $gte: since }, ...(to && { to }) })
+
+/**
+ * 2026-12-07: confirmation emails are `critical`, so the mailer's daily cap does not hold them. A full day answers
+ * RATE_LIMITED (it says nothing about the address), with the seconds until the oldest send leaves the window.
+ */
+async function assertDailyRoom() {
+  const since = new Date(Date.now() - DAY)
+  const { confirmsPer24h } = LIMITS.newsletter
+  if ((await EmailLog.countDocuments(sentConfirms(since))) < confirmsPer24h) return
+  const oldest = await EmailLog.findOne(sentConfirms(since), 'createdAt').sort({ createdAt: 1 })
+  const retryAfter = Math.max(60, Math.ceil((oldest.createdAt.getTime() + DAY - Date.now()) / 1000))
+  console.warn(`Newsletter: ${confirmsPer24h} confirmation emails in 24 h, new sign-ups paused for ${retryAfter}s`)
+  throw new AppError('RATE_LIMITED', { params: { retryAfter } })
+}
 
 export async function subscribe({ email, language }) {
   const existing = await NewsletterSubscriber.findOne({ email })
   if (existing?.status === 'confirmed') return { ok: true }
-  // One confirmation email a minute per address.
+  // One confirmation email a minute per address, and a few a day, so one inbox cannot be flooded from many IPs.
   if (existing?.status === 'pending' && Date.now() - existing.tokenSentAt < MINUTE) return { ok: true }
+  const since = new Date(Date.now() - DAY)
+  if ((await EmailLog.countDocuments(sentConfirms(since, email))) >= LIMITS.newsletter.confirmsPerAddressPer24h) return { ok: true }
+
+  // Typos like gmial.com: a domain that cannot take mail is a field error (it says nothing about the list).
+  if (!config.isTest && !(await canReceiveMail(email.split('@').pop()))) throw fieldError({ email: 'undeliverable' })
+  await assertDailyRoom()
 
   const token = randomBytes(32).toString('hex')
   await NewsletterSubscriber.findOneAndUpdate(
