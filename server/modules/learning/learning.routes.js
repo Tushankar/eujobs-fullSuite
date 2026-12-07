@@ -10,7 +10,7 @@ import * as certificates from './learning.certificates.js'
 import * as progress from './learning.progress.js'
 import * as schemas from './learning.schemas.js'
 import * as learning from './learning.service.js'
-import { suggestions } from './learning.suggestions.js'
+import { suggestedCourseIds, suggestions } from './learning.suggestions.js'
 
 /** Candidates, and approved recruiters (R✓), learn (§5). */
 const learner = [
@@ -26,7 +26,8 @@ export const coursesRouter = Router()
 coursesRouter.use(...learner)
 
 coursesRouter.get('/', validate({ query: schemas.catalogueQuery }), async (req, res) => {
-  res.json(await learning.listCourses(req.user, req.query))
+  const { suggested, ...query } = req.query
+  res.json(await learning.listCourses(req.user, { ...query, ...(suggested && { ids: await suggestedCourseIds(req.user) }) }))
 })
 
 coursesRouter.get('/:id', idParams, async (req, res) => {

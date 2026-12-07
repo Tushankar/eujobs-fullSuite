@@ -25,6 +25,7 @@ export const catalogueQuery = z.object({
   level: z.enum(ENUMS.courseLevel).optional(),
   stream: z.string().trim().max(100).optional(),
   q: z.string().trim().max(100).optional(),
+  suggested: z.enum(['1']).optional(),
   ...pageQueryOf(LIMITS.pages.feed),
 })
 export const enrollmentsQuery = z.object(pageQueryOf(LIMITS.pages.feed))

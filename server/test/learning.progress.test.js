@@ -341,6 +341,10 @@ describe('suggestions (M-114, OQ-3)', () => {
     const result = await api().get(`${v1}/learning/suggestions`).set(auth(candidate))
     assert.deepEqual(new Set(result.body.gapSkills), new Set(['Fintech', 'Interaction Design', 'Design Systems']))
     assert.deepEqual(result.body.items.map((item) => [item.id, item.matchedSkills.length]), [[String(both._id), 2], [String(one._id), 1]])
+    // 2026-12-07: the catalogue's "Suggested for me only" filter lists the same courses, and combines with the others.
+    const catalogue = async (query) => (await api().get(`${v1}/courses?suggested=1${query}`).set(auth(candidate))).body.items.map((item) => item.id)
+    assert.deepEqual(new Set(await catalogue('')), new Set([String(both._id), String(one._id)]))
+    assert.deepEqual(await catalogue('&q=basics'), [String(one._id)])
   })
 
   it('suggests up to 3 recruiter courses by active applications in their pipeline category', async () => {

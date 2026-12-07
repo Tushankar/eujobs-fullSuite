@@ -94,13 +94,14 @@ export async function courseCards(user, courses) {
 }
 
 /**
- * GET /courses?level=&stream=&q=&page=&pageSize=: the user's catalogue a page at a time (2026-12-03), newest first.
+ * GET /courses?level=&stream=&q=&suggested=&page=&pageSize=: the user's catalogue a page at a time (2026-12-03), newest
+ * first. `ids` (suggested=1, 2026-12-07) keeps only those courses.
  * `streams` (the categories to filter by) and `stats` (courses in progress and completed) cover the whole catalogue.
  */
-export async function listCourses(user, { level, stream, q, page, pageSize }) {
+export async function listCourses(user, { level, stream, q, ids, page, pageSize }) {
   const enrolled = await Enrollment.find({ userId: user._id }, 'courseId lessons completedAt')
   const catalogue = { audience: sideOf(user.role), $or: [{ status: 'published' }, { _id: { $in: enrolled.map((enrollment) => enrollment.courseId) } }] }
-  const filter = { ...catalogue, ...(level && { level }), ...(stream && { category: stream }) }
+  const filter = { ...catalogue, ...(level && { level }), ...(stream && { category: stream }), ...(ids && { _id: { $in: ids } }) }
   if (q) {
     const pattern = foldedRegex(q)
     filter.$and = [{ $or: [{ title: pattern }, { category: pattern }, { summary: pattern }, { 'skillTags.name': pattern }] }]

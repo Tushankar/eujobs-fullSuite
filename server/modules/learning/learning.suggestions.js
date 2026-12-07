@@ -79,3 +79,6 @@ async function recruiterSuggestions(user) {
 export function suggestions(user) {
   return user.role === 'candidate' ? candidateSuggestions(user) : recruiterSuggestions(user)
 }
+
+/** The ids of the user's suggested courses, for GET /courses?suggested=1 (2026-12-07). */
+export const suggestedCourseIds = async (user) => (await suggestions(user)).items.map((item) => item.id)
