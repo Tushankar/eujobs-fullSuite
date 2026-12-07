@@ -44,5 +44,6 @@ export async function fillAlertForm(page, { name, keywords, frequency }) {
     await page.keyboard.press('Backspace')
     await page.type(selector, value)
   }
-  if (frequency) await page.select('select[name="frequency"]', frequency)
+  // 2026-12-07: how often is a three-way pill switch.
+  if (frequency) await page.click(`[role="dialog"] [data-frequency="${frequency}"]`)
 }

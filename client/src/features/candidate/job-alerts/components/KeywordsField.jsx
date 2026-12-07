@@ -18,7 +18,7 @@ const join = (words, draft) => (words.length ? `${words.join(' ')} ` : '') + dra
 /**
  * Keywords as removable pills (2026-12-07). The value stays one string of words, as the server stores it: a space,
  * comma or Enter finishes a word, Backspace in the empty box takes the last pill back. A finished value ends with a
- * space, so pass existing keywords with one (`toKeywordsValue`).
+ * space, so pass existing keywords with one (`toKeywordsValue`, keywords.js).
  */
 export default function KeywordsField({ label, hint, error, value, onChange, name, placeholder }) {
   const { t } = useTranslation()
@@ -74,6 +74,3 @@ export default function KeywordsField({ label, hint, error, value, onChange, nam
     </Field>
   )
 }
-
-/** Stored keywords as this field's value: every word already a pill. */
-export const toKeywordsValue = (keywords) => (keywords?.trim() ? `${keywords.trim()} ` : '')

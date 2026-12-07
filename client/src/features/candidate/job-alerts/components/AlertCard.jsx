@@ -10,7 +10,7 @@ import AlertRecentJobs from './AlertRecentJobs.jsx'
 import styles from './AlertCard.module.css'
 
 /** Find jobs with the alert's keywords, sectors and city filled in (the jobs page keeps its header country). */
-export function alertSearchLink(alert) {
+function alertSearchLink(alert) {
   const params = new URLSearchParams()
   if (alert.keywords) params.set('q', alert.keywords)
   if (alert.sectors.length) params.set('sector', alert.sectors.join(','))
