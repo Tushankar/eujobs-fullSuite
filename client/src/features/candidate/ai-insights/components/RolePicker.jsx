@@ -87,12 +87,11 @@ export default function RolePicker({ roles, jobId, onChange, loading }) {
               </p>
               <p className={styles.meta}>
                 {[t('picker.meta', { company: job.company.displayName, mode: t(`enums:workPreference.${job.workPreference}`) }), job.salary && jobText.salary(job)].filter(Boolean).join(' · ')}
-                {' · '}
-                <Link to={`/candidate/jobs/${job.id}`} className={styles.viewJob}>
-                  {t('picker.viewJob')}
-                  <Icon as={ArrowUpRight} size={12} strokeWidth={2} />
-                </Link>
               </p>
+              <Link to={`/candidate/jobs/${job.id}`} className={styles.viewJob}>
+                {t('picker.viewJob')}
+                <Icon as={ArrowUpRight} size={12} strokeWidth={2} />
+              </Link>
             </div>
           </div>
         )}
