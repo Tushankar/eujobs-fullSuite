@@ -20,10 +20,11 @@
     </script>
     <script>
       // Signed-out visitors on the landing page: fetch the hero photos (the LCP) in parallel with the app's JS.
+      // Only where they show (perf 2026-12-07: ART_QUERY in LandingHero.jsx); a phone spends that time on the JS.
       try {
         if (location.pathname === '/' && !localStorage.getItem('lwm-auth-token')) {
           for (const href of ['/landing/hero-man.webp', '/landing/hero-woman.webp']) {
-            const link = Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', href, fetchPriority: 'high' })
+            const link = Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', href, fetchPriority: 'high', media: '(min-width: 1200px)' })
             document.head.append(link)
           }
         }

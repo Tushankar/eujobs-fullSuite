@@ -17,6 +17,7 @@ import sparkles from '@/assets/landing/hero-sparkles.svg'
 import hexagons from '@/assets/landing/pattern-hexagons.svg?raw'
 import BrandLogo from '@/components/layout/BrandLogo.jsx'
 import ThemeToggle from '@/components/layout/ThemeToggle.jsx'
+import { useMediaQuery } from '@/hooks/useMediaQuery.js'
 import { cx } from '@/utils/cx.js'
 import EuBanner from '../EuBanner.jsx'
 import LoginMenu from '../LoginMenu.jsx'
@@ -103,6 +104,9 @@ export function SiteHeader({ className = '' }) {
 }
 
 // The page's LCP photos live in public/ with fixed names so index.html can preload them before any JS runs.
+// Perf 2026-12-07: the photo cards show from this width (Landing.module.css hides them below it); narrower screens
+// don't render or download them. index.html preloads the photos with the same query.
+const ART_QUERY = '(min-width: 1200px)'
 const photoMan = '/landing/hero-man.webp'
 const photoWoman = '/landing/hero-woman.webp'
 /** Fades the man photo's bottom (it ends mid-leg) into the card, inside the card's slanted bottom edge. */
@@ -161,6 +165,7 @@ function HeroArt() {
 export default function LandingHero({ siteCopy, social }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const showArt = useMediaQuery(ART_QUERY)
   // 2026-11-24: a sector site has its own first line and intro (admin › Website › Sites).
   const { site } = useSite()
   const siteText = (field) => siteCopy?.[field] || (site && (site[field][i18n.language] ?? site[field].en))
@@ -203,7 +208,7 @@ export default function LandingHero({ siteCopy, social }) {
             <SocialLinks links={social} className={styles.heroSocials} />
           </div>
         </div>
-        <HeroArt />
+        {showArt && <HeroArt />}
       </div>
     </section>
   )
