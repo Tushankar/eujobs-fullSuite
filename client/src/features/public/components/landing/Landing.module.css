@@ -1712,8 +1712,93 @@
   cursor: pointer;
 }
 
-.newsletterDoneLink:hover {
+.newsletterDoneLink:hover:not(:disabled) {
   text-decoration: underline;
+}
+
+/* The Resend countdown: a plain muted label until the minute is up. */
+.newsletterDoneLink:disabled {
+  color: light-dark(#6b7078, var(--muted-foreground));
+  font-weight: 500;
+  cursor: default;
+}
+
+.newsletterDoneActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 10px;
+}
+
+.newsletterDoneActions .newsletterDoneLink {
+  margin-top: 0;
+}
+
+.newsletterDoneHint,
+.newsletterDoneError {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: light-dark(#6b7078, var(--muted-foreground));
+}
+
+.newsletterDoneActions .newsletterDoneHint {
+  margin: 0;
+}
+
+.newsletterDoneError {
+  color: var(--destructive);
+}
+
+/* 2026-12-07: the letter that flies out after Subscribe. The stage holds the form or the panel, and the envelope and
+   its trail dots on top; GSAP shows them only during the flight. */
+.newsletterStage {
+  position: relative;
+  width: 100%;
+  max-width: 496px;
+}
+
+.letter,
+.letterDot {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.letter svg {
+  display: block;
+  overflow: visible;
+}
+
+.letterDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.letterBack {
+  fill: light-dark(#0250b4, #0b4fa8);
+}
+
+.letterPaper {
+  fill: light-dark(#fff, #f4f6fa);
+}
+
+.letterLines {
+  fill: none;
+  stroke: light-dark(#c9d2df, #b9c3d1);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.letterPocket,
+.letterFlap {
+  fill: var(--primary);
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 1;
+  stroke-linejoin: round;
 }
 
 .footerContact {

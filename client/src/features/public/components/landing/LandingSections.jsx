@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import gsap from 'gsap'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ChevronDown, ChevronRight, MailCheck } from 'lucide-react'
@@ -39,13 +40,14 @@ import stepsGlass from '@/assets/landing/steps-glass.webp'
 import stepsPhoto from '@/assets/landing/steps-photo.webp'
 import BrandLogo from '@/components/layout/BrandLogo.jsx'
 import { CompanyLogo, Skeleton, SkeletonRegion } from '@/components/ui'
-import { check, useErrorText, useFormState } from '@/lib/forms.js'
+import { check, useCooldown, useErrorText, useFormState } from '@/lib/forms.js'
 import { useJobText } from '@/lib/jobText.js'
 import { useFormat } from '@/lib/preferences.js'
 import { sectorIcon, useSectors } from '@/lib/sectors.js'
 import { useSubscribeNewsletterMutation } from '../../api.js'
 import { ArrowPill, AvatarStack } from './LandingHero.jsx'
 import InlineSvg from './InlineSvg.jsx'
+import { motionLevel } from './motionSupport.js'
 import SocialLinks from './SocialLinks.jsx'
 import { useCountUp } from './useLandingMotion.js'
 import styles from './Landing.module.css'
@@ -466,15 +468,140 @@ const FOOTER_GROUPS = [
 const toTop = () => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 
 /** Figma 396:14866: the newsletter double opt-in (2026-11-13); the answer never says whether the address was listed. */
+// The panel's Resend link (2026-12-07): a minute apart, twice at most (the server sends an address 3 emails a day).
+const RESEND_SECONDS = 60
+const MAX_RESENDS = 2
+// The envelope the field folds into, in px (the SVG's viewBox is the same size).
+const LETTER = { width: 64, height: 44 }
+
+const FLAP = 'M1 7 Q1 1 7 1 H57 Q63 1 63 7 L32 26 Z'
+
+/**
+ * The envelope (owner 2026-12-07): back, the letter, the front pocket and the flap. The open flap stands behind the
+ * letter; while closing it folds down to its edge there and comes on top as the front flap.
+ */
+function Envelope() {
+  return (
+    <svg viewBox="0 0 64 44" width={LETTER.width} height={LETTER.height} overflow="visible" aria-hidden="true">
+      <rect x="1" y="1" width="62" height="42" rx="6" className={styles.letterBack} />
+      <path d={FLAP} className={styles.letterFlap} data-letter-flap-open />
+        <rect x="10" y="5" width="44" height="30" rx="2.5" className={styles.letterPaper} />
+        <path d="M17 13h30M17 19h22" className={styles.letterLines} />
+      </g>
+      <path d="M1 9 L32 28 L63 9 V37 Q63 43 57 43 H7 Q1 43 1 37 Z" className={styles.letterPocket} />
+      <path d={FLAP} className={styles.letterFlap} data-letter-flap />
+    </svg>
+  )
+}
+
+/**
+ * Figma 396:14866: the newsletter double opt-in (2026-11-13); the answer never says whether the address was listed.
+ * On success (owner 2026-12-07, "letter flies out") the field folds into an envelope, the letter slides in, the flap
+ * shuts and it flies off with a short trail; then the inbox panel rises and its check draws itself. Phones, weak
+ * devices and reduced motion only fade the panel in (motionLevel).
+ */
 function Newsletter() {
   const { t, i18n } = useTranslation()
   const errorText = useErrorText()
-  const [subscribe, { isLoading, isSuccess, reset }] = useSubscribeNewsletterMutation()
+  const [subscribe] = useSubscribeNewsletterMutation()
+  const [resendMail, resendState] = useSubscribeNewsletterMutation()
   const form = useFormState({ email: '' })
+  const cooldown = useCooldown()
+  // form → sending (the letter is flying) → done
+  const [phase, setPhase] = useState('form')
+  const [resends, setResends] = useState(0)
+  const stage = useRef(null)
+  const entrance = useRef(null)
+  const timeline = useRef(null)
+  const email = form.values.email.trim()
 
-  function submit(event) {
+  useEffect(() => () => timeline.current?.kill(), [])
+
+  // The panel's entrance: after the flight it rises and the check draws; otherwise it only fades.
+  useLayoutEffect(() => {
+    const panel = stage.current?.querySelector('[data-newsletter-done]')
+    if (phase !== 'done' || !panel || !entrance.current) return undefined
+    const flew = entrance.current === 'fly'
+    entrance.current = null
+    const check = panel.querySelector('svg path:last-of-type')
+    const tween = gsap.timeline({ defaults: { ease: 'power3.out' } })
+    tween.fromTo(panel, { opacity: 0, y: flew ? 14 : 0 }, { opacity: 1, y: 0, duration: flew ? 0.45 : 0.3, clearProps: 'opacity,transform' })
+    if (flew && check) tween.fromTo(check, { strokeDasharray: 10, strokeDashoffset: 10 }, { strokeDashoffset: 0, duration: 0.35, ease: 'power2.out', clearProps: 'all' }, 0.2)
+    return () => tween.kill()
+  }, [phase])
+
+  /** Plays the flight and answers true, or false where only the fade runs. */
+  function fly() {
+    const root = stage.current
+    if (!root || motionLevel() === 'lite' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false
+    const field = root.querySelector('[data-letter-field]')
+    const letter = root.querySelector('[data-letter]')
+    const dots = root.querySelectorAll('[data-letter-dot]')
+    const left = (field.offsetWidth - LETTER.width) / 2
+    const top = (field.offsetHeight - LETTER.height) / 2
+    const path = { x: Math.min(260, window.innerWidth - field.getBoundingClientRect().right + 40), y: -150 }
+
+    gsap.set(letter, { left, top, display: 'block', opacity: 0, x: 0, y: 0, rotate: 0, scale: 1 })
+    gsap.set(dots, { left: left + LETTER.width / 2 - 3, top: top + LETTER.height / 2 - 3, display: 'block', opacity: 0, x: 0, y: 0 })
+    const tl = gsap.timeline({
+      defaults: { ease: 'power2.inOut' },
+      onComplete: () => {
+        gsap.set([letter, ...dots], { clearProps: 'all' })
+        entrance.current = 'fly'
+        setPhase('done')
+      },
+    })
+    tl.to(field.children, { opacity: 0, duration: 0.18 })
+      .to(field, { width: LETTER.width + 8, x: left - 4, borderRadius: 14, duration: 0.4 }, 0.06)
+      .to(letter, { opacity: 1, duration: 0.16 }, 0.34)
+      .to(field, { opacity: 0, duration: 0.16 }, 0.34)
+      .fromTo(letter.querySelector('[data-letter-paper]'), { y: -24 }, { y: 0, duration: 0.3, ease: 'power2.out' }, 0.4)
+      .fromTo(letter.querySelector('[data-letter-flap-open]'), { scaleY: -1, svgOrigin: '32 1' }, { scaleY: 0, svgOrigin: '32 1', duration: 0.13, ease: 'power2.in' }, 0.66)
+      .fromTo(letter.querySelector('[data-letter-flap]'), { scaleY: 0, svgOrigin: '32 1' }, { scaleY: 1, svgOrigin: '32 1', duration: 0.13, ease: 'power2.out' }, 0.79)
+      .to(letter, { scale: 0.9, duration: 0.12, ease: 'power1.out' }, 0.92)
+      .addLabel('fly', 1.04)
+      .to(letter, { x: path.x, duration: 0.62, ease: 'power1.in' }, 'fly')
+      .to(letter, { y: path.y, rotate: -16, scale: 0.45, duration: 0.62, ease: 'back.in(1.4)' }, 'fly')
+      .to(letter, { opacity: 0, duration: 0.18 }, 'fly+=0.46')
+    dots.forEach((dot, index) => {
+      const at = `fly+=${0.08 * (index + 1)}`
+      tl.to(dot, { x: path.x * 0.85, duration: 0.56, ease: 'power1.in' }, at)
+        .to(dot, { y: path.y * 0.85, duration: 0.56, ease: 'back.in(1.4)' }, at)
+        .to(dot, { keyframes: [{ opacity: 0.55, duration: 0.12 }, { opacity: 0, duration: 0.44 }] }, at)
+    })
+    timeline.current = tl
+    setPhase('sending')
+    return true
+  }
+
+  async function submit(event) {
     event.preventDefault()
-    form.run({ email: check.email(form.values.email) }, () => subscribe({ email: form.values.email.trim(), language: i18n.language }).unwrap())
+    if (phase !== 'form') return
+    const done = await form.run({ email: check.email(form.values.email) }, () => subscribe({ email, language: i18n.language }).unwrap())
+    if (!done) return
+    setResends(0)
+    resendState.reset()
+    cooldown.start(RESEND_SECONDS)
+    if (!fly()) {
+      entrance.current = 'fade'
+      setPhase('done')
+    }
+  }
+
+  async function resend() {
+    try {
+      await resendMail({ email, language: i18n.language, resend: true }).unwrap()
+      setResends((count) => count + 1)
+      cooldown.start(RESEND_SECONDS)
+    } catch {
+      // Shown from resendState.error below.
+    }
+  }
+
+  function changeEmail() {
+    form.set('email', '')
+    resendState.reset()
+    setPhase('form')
   }
 
   const error = form.errors.email ? errorText.field('email', form.errors.email) : form.failure && errorText.code(form.failure)
@@ -485,57 +612,72 @@ function Newsletter() {
         <br />
         {t('landing:newsletter.titleRest')} <span className={styles.accent}>{t('landing:newsletter.titleAccent')}</span>
       </h2>
-      {isSuccess ? (
-        <div className={styles.newsletterDone} role="status">
-          <MailCheck className={styles.newsletterDoneIcon} size={20} strokeWidth={1.75} aria-hidden="true" />
-          <div className={styles.newsletterDoneText}>
-            <p className={styles.newsletterDoneTitle}>{t('landing:newsletter.sentTitle')}</p>
-            <p className={styles.newsletterDoneBody}>
-              {t('landing:newsletter.sentBody', { email: form.values.email.trim() })}
-            </p>
-            <button
-              type="button"
-              className={styles.newsletterDoneLink}
-              onClick={() => {
-                form.set('email', '')
-                reset()
-              }}
-            >
-              {t('landing:newsletter.changeEmail')}
-            </button>
+      <div ref={stage} className={styles.newsletterStage}>
+        {phase === 'done' ? (
+          <div className={styles.newsletterDone} role="status" data-newsletter-done>
+            <MailCheck className={styles.newsletterDoneIcon} size={20} strokeWidth={1.75} aria-hidden="true" />
+            <div className={styles.newsletterDoneText}>
+              <p className={styles.newsletterDoneTitle}>{t('landing:newsletter.sentTitle')}</p>
+              <p className={styles.newsletterDoneBody}>{t('landing:newsletter.sentBody', { email })}</p>
+              {resendState.isSuccess && !resendState.isLoading && <p className={styles.newsletterDoneHint}>{t('landing:newsletter.resent')}</p>}
+              {resendState.error && (
+                <p className={styles.newsletterDoneError} role="alert">
+                  {errorText.code(resendState.error)}
+                </p>
+              )}
+              <div className={styles.newsletterDoneActions}>
+                {resends >= MAX_RESENDS ? (
+                  <span className={styles.newsletterDoneHint}>{t('landing:newsletter.spamHint')}</span>
+                ) : (
+                  <button type="button" className={styles.newsletterDoneLink} onClick={resend} disabled={cooldown.remaining > 0 || resendState.isLoading}>
+                    {cooldown.remaining > 0 ? t('landing:newsletter.resendIn', { seconds: cooldown.remaining }) : t('landing:newsletter.resend')}
+                  </button>
+                )}
+                <button type="button" className={styles.newsletterDoneLink} onClick={changeEmail}>
+                  {t('landing:newsletter.changeEmail')}
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
-      ) : (
-        <form className={styles.newsletterForm} onSubmit={submit} noValidate>
-          <div className={styles.newsletterField}>
-            <input
-              type="email"
-              autoComplete="email"
-              value={form.values.email}
-              onChange={(event) => form.set('email', event.target.value)}
-              placeholder={t('landing:newsletter.email')}
-              aria-label={t('landing:newsletter.email')}
-              aria-invalid={Boolean(error) || undefined}
-              aria-describedby={error ? 'newsletter-error' : 'newsletter-note'}
-            />
-            <button type="submit" className={styles.pill} disabled={isLoading}>
-              {t('landing:newsletter.subscribe')}
-              <span className={styles.arrow} aria-hidden="true">
-                ↗
-              </span>
-            </button>
-          </div>
-          {error ? (
-            <p id="newsletter-error" className={styles.newsletterError} role="alert">
-              {error}
-            </p>
-          ) : (
-            <p id="newsletter-note" className={styles.newsletterNote}>
-              {t('landing:newsletter.note')}
-            </p>
-          )}
-        </form>
-      )}
+        ) : (
+          <form className={styles.newsletterForm} onSubmit={submit} noValidate>
+            <div className={styles.newsletterField} data-letter-field>
+              <input
+                type="email"
+                autoComplete="email"
+                value={form.values.email}
+                onChange={(event) => form.set('email', event.target.value)}
+                placeholder={t('landing:newsletter.email')}
+                aria-label={t('landing:newsletter.email')}
+                aria-invalid={Boolean(error) || undefined}
+                aria-describedby={error ? 'newsletter-error' : 'newsletter-note'}
+                readOnly={phase === 'sending'}
+              />
+              <button type="submit" className={styles.pill} disabled={form.submitting || phase === 'sending'}>
+                {t('landing:newsletter.subscribe')}
+                <span className={styles.arrow} aria-hidden="true">
+                  ↗
+                </span>
+              </button>
+            </div>
+            {error ? (
+              <p id="newsletter-error" className={styles.newsletterError} role="alert">
+                {error}
+              </p>
+            ) : (
+              <p id="newsletter-note" className={styles.newsletterNote} style={phase === 'sending' ? { visibility: 'hidden' } : undefined}>
+                {t('landing:newsletter.note')}
+              </p>
+            )}
+          </form>
+        )}
+        <span className={styles.letter} data-letter aria-hidden="true">
+          <Envelope />
+        </span>
+        {[0, 1, 2].map((index) => (
+          <span key={index} className={styles.letterDot} data-letter-dot aria-hidden="true" />
+        ))}
+      </div>
     </div>
   )
 }
