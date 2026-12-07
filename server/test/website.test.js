@@ -166,16 +166,20 @@ describe('newsletter (double opt-in)', () => {
     assert.equal(mail.language, 'fr')
     assert.ok(mail.params.link.includes('/newsletter/confirm?token='))
     assert.ok(mail.params.secondaryLink.includes('/newsletter/unsubscribe?token='))
-    // A second request within a minute sends nothing new.
+    // The same address again within 10 minutes sends nothing new.
     await api().post(`${v1}/newsletter`).send({ email })
     assert.equal(mailTo(email, 'newsletter_confirm').length, 1)
 
     const token = linkToken(email, 'newsletter_confirm')
     assert.deepEqual((await api().post(`${v1}/newsletter/confirm`).send({ token })).body, { status: 'confirmed' })
-    // Confirmed: subscribing again sends nothing.
-    await shiftBack(NewsletterSubscriber, { email }, 'tokenSentAt', 2 * 60 * 1000)
-    await api().post(`${v1}/newsletter`).send({ email })
+    // Confirmed: subscribing again (10 minutes later) sends "already subscribed", never a new confirmation.
+    await shiftBack(EmailLog, { to: email }, 'createdAt', 11 * 60 * 1000)
+    assert.equal((await api().post(`${v1}/newsletter`).send({ email, language: 'es' })).status, 202)
     assert.equal(mailTo(email, 'newsletter_confirm').length, 1)
+    const [already] = mailTo(email, 'newsletter_already')
+    assert.equal(already.language, 'es')
+    const { unsubscribeKey } = await NewsletterSubscriber.findOne({ email })
+    assert.equal(already.params.secondaryLink, `${config.clientOrigin}/newsletter/unsubscribe?token=${unsubscribeKey}`)
 
     const user = await owner()
     const list = await api().get(`${v1}/admin/content/subscribers`).set(auth(user))
@@ -203,25 +207,53 @@ describe('newsletter (double opt-in)', () => {
     assert.equal(mailTo(email, 'newsletter_confirm').length, 1)
   })
 
-  it('sends one address at most 3 confirmation emails a day, from any IP', async () => {
+  it('resends after a minute with the Resend link, and every mailed link still confirms', async () => {
+    const email = testEmail('resend')
+    await api().post(`${v1}/newsletter`).send({ email })
+    const first = linkToken(email, 'newsletter_confirm')
+    await api().post(`${v1}/newsletter`).send({ email, resend: true })
+    assert.equal(mailTo(email, 'newsletter_confirm').length, 1, 'Resend waits a minute')
+    await shiftBack(EmailLog, { to: email }, 'createdAt', 61 * 1000)
+    await api().post(`${v1}/newsletter`).send({ email })
+    assert.equal(mailTo(email, 'newsletter_confirm').length, 1, 'the form itself waits 10 minutes')
+    await api().post(`${v1}/newsletter`).send({ email, resend: true })
+    assert.equal(mailTo(email, 'newsletter_confirm').length, 2)
+    const second = linkToken(email, 'newsletter_confirm')
+    assert.notEqual(first, second)
+    assert.deepEqual((await api().post(`${v1}/newsletter/confirm`).send({ token: first })).body, { status: 'confirmed' }, 'the earlier email still works')
+    assert.deepEqual((await api().post(`${v1}/newsletter/confirm`).send({ token: second })).body, { status: 'confirmed' })
+  })
+
+  it('keeps the one link of an address that subscribed before resends existed', async () => {
+    const email = testEmail('legacy')
+    await api().post(`${v1}/newsletter`).send({ email })
+    const old = linkToken(email, 'newsletter_confirm')
+    await NewsletterSubscriber.collection.updateOne({ email }, { $unset: { tokenHashes: 1 } })
+    await shiftBack(EmailLog, { to: email }, 'createdAt', 11 * 60 * 1000)
+    await api().post(`${v1}/newsletter`).send({ email })
+    assert.equal(mailTo(email, 'newsletter_confirm').length, 2)
+    assert.deepEqual((await api().post(`${v1}/newsletter/confirm`).send({ token: old })).body, { status: 'confirmed' })
+  })
+
+  it('sends one address at most 3 emails a day, from any IP', async () => {
     const email = testEmail('flooded')
     for (let i = 0; i < 4; i += 1) {
-      await shiftBack(NewsletterSubscriber, { email }, 'tokenSentAt', 2 * 60 * 1000)
+      await shiftBack(EmailLog, { to: email }, 'createdAt', 11 * 60 * 1000)
       const res = await api().post(`${v1}/newsletter`).set('X-Forwarded-For', `203.0.113.${i + 1}`).send({ email })
       assert.equal(res.status, 202, 'the answer never changes')
     }
-    assert.equal(mailTo(email, 'newsletter_confirm').length, LIMITS.newsletter.confirmsPerAddressPer24h)
+    assert.equal(mailTo(email, 'newsletter_confirm').length, LIMITS.newsletter.mailsPerAddressPer24h)
     // A day later the address can ask again.
     await shiftBack(EmailLog, { to: email }, 'createdAt', 24 * 60 * 60 * 1000)
     await api().post(`${v1}/newsletter`).send({ email })
-    assert.equal(mailTo(email, 'newsletter_confirm').length, LIMITS.newsletter.confirmsPerAddressPer24h + 1)
+    assert.equal(mailTo(email, 'newsletter_confirm').length, LIMITS.newsletter.mailsPerAddressPer24h + 1)
   })
 
   it('pauses new sign-ups when the day\'s confirmation emails are used up', async () => {
-    const { confirmsPer24h } = LIMITS.newsletter
+    const { mailsPer24h } = LIMITS.newsletter
     const sentAt = new Date(Date.now() - 60 * 60 * 1000)
     await EmailLog.insertMany(
-      Array.from({ length: confirmsPer24h }, (_, i) => ({ type: 'newsletter_confirm', class: 'critical', to: `bulk${i}@inbox.localworkman.eu`, status: 'sent', createdAt: sentAt })),
+      Array.from({ length: mailsPer24h }, (_, i) => ({ type: 'newsletter_confirm', class: 'critical', to: `bulk${i}@inbox.localworkman.eu`, status: 'sent', createdAt: sentAt })),
     )
     const email = testEmail('late-reader')
     const res = await api().post(`${v1}/newsletter`).send({ email })

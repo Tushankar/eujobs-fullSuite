@@ -183,8 +183,12 @@
     "subscribe": "Suscribirme",
     "note": "Primero te enviamos un enlace de confirmación. Puedes darte de baja cuando quieras.",
     "sentTitle": "Revisa tu bandeja de entrada",
-    "sentBody": "Enviamos un enlace de confirmación a {{email}}. Ábrelo para completar tu suscripción.",
-    "changeEmail": "Usar otro correo"
+    "sentBody": "Enviamos un correo a {{email}}. Abre el enlace que contiene para completar tu suscripción.",
+    "changeEmail": "Usar otro correo",
+    "resend": "¿No lo recibiste? Reenviar",
+    "resendIn": "Reenviar en {{seconds}} s",
+    "resent": "Enviado de nuevo. Puede tardar un minuto en llegar.",
+    "spamHint": "¿Sigue sin llegar? Revisa la carpeta de spam o de promociones."
   },
   "pricing": {
     "details": "Ver todos los detalles de los planes"

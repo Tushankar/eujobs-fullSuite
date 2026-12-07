@@ -183,8 +183,12 @@
     "subscribe": "S’abonner",
     "note": "Nous envoyons d’abord un lien de confirmation. Désabonnement possible à tout moment.",
     "sentTitle": "Consultez votre boîte de réception",
-    "sentBody": "Nous avons envoyé un lien de confirmation à {{email}}. Ouvrez-le pour finaliser votre abonnement.",
-    "changeEmail": "Utiliser une autre adresse"
+    "sentBody": "Nous avons envoyé un e-mail à {{email}}. Ouvrez le lien qu'il contient pour finaliser votre abonnement.",
+    "changeEmail": "Utiliser une autre adresse",
+    "resend": "Rien reçu ? Renvoyer",
+    "resendIn": "Renvoyer dans {{seconds}} s",
+    "resent": "Renvoyé. Il peut mettre une minute à arriver.",
+    "spamHint": "Toujours rien ? Vérifiez vos dossiers spam et promotions."
   },
   "pricing": {
     "details": "Voir le détail des offres"
