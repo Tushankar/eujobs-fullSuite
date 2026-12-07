@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDispatch } from 'react-redux'
 import { useSearchParams } from 'react-router-dom'
-import { Bell, ListChecks, Mail, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { openUpgrade } from '@/app/upgrade.js'
 import { Button, Icon, Panel, Skeleton, SkeletonRegion } from '@/components/ui'
 import ConfirmDialog from '@/components/common/ConfirmDialog.jsx'
@@ -10,8 +10,8 @@ import GetStartedCard from '@/components/common/GetStartedCard.jsx'
 import LoadError from '@/components/common/LoadError.jsx'
 import PageTitle from '@/components/common/PageTitle.jsx'
 import SegmentedTabs from '@/components/common/SegmentedTabs.jsx'
-import StatCard from '@/components/common/StatCard.jsx'
 import { PlanGate } from '@/features/candidate/billing/components/RequirePlan.jsx'
+import { useFormat } from '@/lib/preferences.js'
 import { useDeleteJobAlertMutation, useGetJobAlertsQuery, useUpdateJobAlertMutation } from '../api.js'
 import AlertCard from '../components/AlertCard.jsx'
 import JobAlertModal from '../components/JobAlertModal.jsx'
@@ -28,6 +28,7 @@ const SHOW = ['all', 'active', 'paused']
 export default function JobAlertsPage() {
   const { t } = useTranslation()
   const dispatch = useDispatch()
+  const format = useFormat()
   const [params, setParams] = useSearchParams()
   const { data, isLoading, isError, isFetching, refetch } = useGetJobAlertsQuery()
   const [updateAlert] = useUpdateJobAlertMutation()
@@ -92,18 +93,22 @@ export default function JobAlertsPage() {
         </div>
       ) : (
         <>
+          {/* 2026-12-07 (owner: "these cards are so big"): one slim bar instead of three KPI cards. The limit is alerts
+              held at once (active and paused), not a monthly allowance; at the limit, what to do. */}
           {!paused && (
-            <div className={styles.stats} data-alert-stats>
-              <StatCard label={t('jobAlerts:stats.active')} value={activeCount} caption={t('jobAlerts:stats.activeCaption', { total: alerts.length })} icon={Bell} />
-              <StatCard label={t('jobAlerts:stats.sent')} value={summary.sentRecently} caption={t('jobAlerts:stats.sentCaption', { days: summary.days })} icon={Mail} />
-              {/* The limit is alerts held at once (active and paused), not a monthly allowance; at the limit, what to do. */}
-              <StatCard
-                label={t('jobAlerts:stats.left')}
-                value={left}
-                caption={left > 0 ? t('jobAlerts:stats.leftCaption', { max: summary.max }) : t('jobAlerts:stats.leftFull')}
-                icon={ListChecks}
-              />
-            </div>
+            <dl className={styles.summary} data-alert-stats>
+              {[
+                { key: 'active', value: activeCount, caption: t('jobAlerts:stats.activeCaption', { total: alerts.length }) },
+                { key: 'sent', value: summary.sentRecently, caption: t('jobAlerts:stats.sentCaption', { days: summary.days }) },
+                { key: 'left', value: left, caption: left > 0 ? t('jobAlerts:stats.leftCaption', { max: summary.max }) : t('jobAlerts:stats.leftFull') },
+              ].map((item) => (
+                <div key={item.key} className={styles.summaryItem} data-alert-stat={item.key}>
+                  <dt className={styles.summaryLabel}>{t(`jobAlerts:stats.${item.key}`)}</dt>
+                  <dd className={styles.summaryValue}>{format.number(item.value)}</dd>
+                  <dd className={styles.summaryCaption}>{item.caption}</dd>
+                </div>
+              ))}
+            </dl>
           )}
           {!paused && (
             <SegmentedTabs
@@ -157,17 +162,17 @@ export default function JobAlertsPage() {
   )
 }
 
-/** The page while the alerts load: the real title, placeholders shaped like the totals and three alert cards. */
+/** The page while the alerts load: the real title, placeholders shaped like the totals bar and three alert cards. */
 function JobAlertsSkeleton() {
   const { t } = useTranslation()
   return (
     <div>
       <PageTitle title={t('jobAlerts:title')} description={t('jobAlerts:description')} />
-      <SkeletonRegion className={styles.stats}>
+      <SkeletonRegion className={styles.summary}>
         {[0, 1, 2].map((key) => (
-          <div key={key} className={styles.skeletonStat}>
+          <div key={key} className={styles.summaryItem}>
             <Skeleton width={90} height={10} />
-            <Skeleton width={48} height={22} />
+            <Skeleton width={40} height={18} />
           </div>
         ))}
       </SkeletonRegion>

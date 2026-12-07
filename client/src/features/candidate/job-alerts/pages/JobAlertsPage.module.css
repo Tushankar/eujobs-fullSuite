@@ -2,12 +2,58 @@
   padding-top: 20px;
 }
 
-/* 2026-12-07: totals on top (canvas option C), 20px under the title. */
-.stats {
+/* 2026-12-07: the totals as one slim bar (canvas option C, made compact on request), 20px under the title. */
+.summary {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  padding-top: 20px;
+  margin-top: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+}
+
+.summaryItem {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    'label label'
+    'value caption';
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+  padding: 12px 16px;
+}
+
+.summaryItem > * {
+  margin: 0;
+}
+
+.summaryItem + .summaryItem {
+  border-left: 1px solid var(--border);
+}
+
+.summaryLabel {
+  grid-area: label;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
+.summaryValue {
+  grid-area: value;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
+  color: var(--foreground);
+}
+
+.summaryCaption {
+  grid-area: caption;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
 }
 
 .tabs {
@@ -60,21 +106,11 @@
   color: var(--muted-foreground);
 }
 
-.skeletonStat,
 .skeletonCard {
   display: flex;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background: var(--card);
-}
-
-.skeletonStat {
-  flex-direction: column;
-  gap: 12px;
-  padding: 20px;
-}
-
-.skeletonCard {
   align-items: flex-start;
   gap: 16px;
   padding: 20px;
@@ -88,18 +124,31 @@
   min-width: 0;
 }
 
-/* Phones (2026-11-17 mobile spacing): 8px between cards; the totals stay one short row. */
+/* Phones (2026-11-17 mobile spacing): 8px between cards; the totals bar becomes three short rows, number on the right. */
 @media (max-width: 639px) {
-  .stats {
-    gap: 8px;
+  .summary {
+    grid-template-columns: 1fr;
+  }
+
+  .summaryItem {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'label value'
+      'caption value';
+    align-items: center;
+    padding: 10px 16px;
+  }
+
+  .summaryItem + .summaryItem {
+    border-top: 1px solid var(--border);
+    border-left: 0;
   }
 
   .items {
     gap: 8px;
   }
 
-  .skeletonCard,
-  .skeletonStat {
+  .skeletonCard {
     padding: 16px;
   }
 }
