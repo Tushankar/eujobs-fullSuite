@@ -1627,6 +1627,15 @@
   color: light-dark(#161719, var(--foreground));
 }
 
+/* Chrome paints autofilled inputs with its own square tint; cover it with the pill's own background (rounded to
+   match) so an autofilled email looks the same as a typed one. */
+.newsletterField input:-webkit-autofill {
+  border-radius: 999px;
+  box-shadow: 0 0 0 100px light-dark(#fff, var(--card)) inset;
+  -webkit-text-fill-color: light-dark(#161719, var(--foreground));
+  caret-color: light-dark(#161719, var(--foreground));
+}
+
 .newsletterField input::placeholder {
   color: light-dark(rgba(22, 23, 25, 0.5), rgba(236, 238, 242, 0.5));
 }
