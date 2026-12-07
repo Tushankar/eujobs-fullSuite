@@ -5,12 +5,22 @@ import { initReactI18next } from 'react-i18next'
  * UI text (M-141, §2.15). English is bundled; Spanish and French load on demand. Other world languages
  * load their Homepage CMS and translated bundles dynamically from /landing and fall back to English
  * for secondary keys. In development and test, en/es/fr have no fallback so missing keys error loudly.
- * Perf 2026-12-07: only the English the public pages paint with is in the first download (~13 KB of ~91 KB gzipped).
+ * Perf 2026-12-07: only the English the public pages paint with is in the first download (~26 KB of ~91 KB gzipped).
  * The rest of English is one chunk (english.js): the signed-out landing page loads it once the page has loaded, every
  * other page waits for it (main.jsx, and the router's root loader for a page opened from the landing page).
  */
 const firstPaint = import.meta.glob(
-  ['./locales/en/common.json', './locales/en/enums.json', './locales/en/errors.json', './locales/en/landing.json', './locales/en/shell.json', './locales/en/validation.json'],
+  [
+    './locales/en/agency.json',
+    './locales/en/billing.json',
+    './locales/en/common.json',
+    './locales/en/enums.json',
+    './locales/en/errors.json',
+    './locales/en/landing.json',
+    './locales/en/shell.json',
+    './locales/en/validation.json',
+    './locales/en/website.json',
+  ],
   { eager: true, import: 'default' },
 )
 const onDemand = import.meta.glob(['./locales/*/*.json', '!./locales/en/*.json'], { import: 'default' })
