@@ -109,7 +109,7 @@ export default function LearningPage() {
               <h2 className={styles.sectionTitle} id="continue-heading">
                 {t('continue.title')}
               </h2>
-              <div className={styles.running}>
+              <div className={styles.grid}>
                 {running.map((item) => (
                   <ContinueCard key={item.courseId} item={item} />
                 ))}

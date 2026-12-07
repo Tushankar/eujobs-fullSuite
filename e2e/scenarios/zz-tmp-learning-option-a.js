@@ -18,6 +18,8 @@ export default {
     const done = await publishedCourse(admin, { title: `Finished course ${ctx.viewport} ${Date.now()}`, isFree: true })
     await enrolFree(emma, started.id)
     await api(`/learning/lessons/${started.lessons[0].id}/progress`, { method: 'POST', token: emma, body: { event: 'open' } })
+    const fresh = await publishedCourse(admin, { title: `Not started course ${ctx.viewport} ${Date.now()}`, isFree: true })
+    await enrolFree(emma, fresh.id)
     await enrolFree(emma, done.id)
     await openLessons(emma, done)
     await passQuiz(emma, admin, done.id)
@@ -40,7 +42,24 @@ export default {
     ctx.check(running.length >= 2 && running[0] === started.id && !running.includes(done.id), `a card per running course, the started one first (${running.length})`)
     const listed = await page.$$eval('[data-my-course]', (rows) => rows.map((row) => row.dataset.myCourse))
     ctx.check(listed.includes(done.id) && !listed.includes(started.id), 'My courses lists the finished course only')
+    // The Continue cards sit in the same columns as the course cards below them.
+    const aligned = await page.evaluate(() => {
+      const lefts = (selector) => [...new Set([...document.querySelectorAll(selector)].map((card) => Math.round(card.getBoundingClientRect().left)))].sort((a, b) => a - b)
+      const widths = (selector) => [...new Set([...document.querySelectorAll(selector)].map((card) => Math.round(card.getBoundingClientRect().width)))]
+      return { continueLefts: lefts('[data-continue-course]'), courseLefts: lefts('[data-catalogue] [data-course-card]'), widths: widths('[data-continue-course], [data-catalogue] [data-course-card]') }
+    })
+    ctx.check(aligned.widths.length === 1 && aligned.continueLefts.every((left) => aligned.courseLefts.includes(left)), `Continue cards share the catalogue's columns and width (${JSON.stringify(aligned)})`)
     await ctx.screenshot(page, '1-learning')
+    if (ctx.viewport === 'D') {
+      await page.setViewport({ width: 1366, height: 768 })
+      await waitForSettled(page)
+      await handle.checkOverflow()
+      await ctx.screenshot(page, '1b-learning-1366')
+      await page.setViewport({ width: 1100, height: 768 })
+      await waitForSettled(page)
+      await handle.checkOverflow()
+      await ctx.screenshot(page, '1c-learning-1100')
+    }
 
     await page.setViewport({ width, height })
     await page.click('[data-course-filters]')

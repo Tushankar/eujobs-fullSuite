@@ -111,14 +111,6 @@
   margin-top: 32px;
 }
 
-/* "Continue learning": a card per running course; one alone takes the full width, more share the row. */
-.running {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-  gap: 16px;
-  padding-top: 14px;
-}
-
 .myCourses {
   padding-top: 14px;
 }
