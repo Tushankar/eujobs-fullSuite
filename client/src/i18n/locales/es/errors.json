@@ -42,6 +42,7 @@
   "INTERNAL_ERROR": "Algo ha fallado por nuestra parte. Inténtalo de nuevo.",
   "NETWORK_ERROR": "No hemos podido conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.",
   "reasons": {
+    "newsletter_busy": "Mucha gente se está suscribiendo ahora mismo. Inténtalo de nuevo dentro de unas horas.",
     "not_on_books": "Este candidato aún no está en tu cartera. Invítalo y espera a que acepte tu acuerdo.",
     "agreement_pending": "Este candidato aún no ha aceptado la última versión de tu acuerdo.",
     "placement_started": "Esta colocación ya ha empezado. Finalízala antes desde Colocaciones.",

@@ -21,7 +21,8 @@ const sentConfirms = (since, to) => ({ type: 'newsletter_confirm', status: 'sent
 
 /**
  * 2026-12-07: confirmation emails are `critical`, so the mailer's daily cap does not hold them. A full day answers
- * RATE_LIMITED (it says nothing about the address), with the seconds until the oldest send leaves the window.
+ * RATE_LIMITED (it says nothing about the address) with reason newsletter_busy, which the client words as "try again
+ * in a few hours", and the seconds until the oldest send leaves the window.
  */
 async function assertDailyRoom() {
   const since = new Date(Date.now() - DAY)
@@ -30,7 +31,7 @@ async function assertDailyRoom() {
   const oldest = await EmailLog.findOne(sentConfirms(since), 'createdAt').sort({ createdAt: 1 })
   const retryAfter = Math.max(60, Math.ceil((oldest.createdAt.getTime() + DAY - Date.now()) / 1000))
   console.warn(`Newsletter: ${confirmsPer24h} confirmation emails in 24 h, new sign-ups paused for ${retryAfter}s`)
-  throw new AppError('RATE_LIMITED', { params: { retryAfter } })
+  throw new AppError('RATE_LIMITED', { params: { retryAfter, reason: 'newsletter_busy' } })
 }
 
 export async function subscribe({ email, language }) {

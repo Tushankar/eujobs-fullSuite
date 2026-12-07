@@ -40,6 +40,7 @@
   "INTERNAL_ERROR": "Something went wrong on our side. Try again.",
   "NETWORK_ERROR": "We couldn't reach the server. Check your connection and try again.",
   "reasons": {
+    "newsletter_busy": "A lot of people are signing up right now. Please try again in a few hours.",
     "not_on_books": "This candidate is not on your books yet. Invite them and wait until they agree to your agreement.",
     "agreement_pending": "This candidate has not agreed to your latest agreement yet.",
     "placement_started": "This placement has started. End it early from Placements instead.",

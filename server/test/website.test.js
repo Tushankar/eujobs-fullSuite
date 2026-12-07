@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { config } from '../config/env.js'
+import { LIMITS } from '../config/limits.js'
+import { EmailLog } from '../lib/mail/emailLog.model.js'
 import { AuditEvent } from '../modules/admin/admin.model.js'
 import { BlogPost } from '../modules/blog/blog.model.js'
 import { CandidateProfile } from '../modules/candidates/candidates.model.js'
@@ -15,7 +17,7 @@ import { api, attach, auth, createUser, linkToken, mailTo, PASSWORD, shiftBack, 
 import { approvedRecruiter } from './helpers/market.js'
 
 /* The public website's reviews, blog, newsletter and pricing (2026-11-13). */
-useTestDb([User, CandidateProfile, Company, Review, BlogPost, File, NewsletterSubscriber, AuditEvent])
+useTestDb([EmailLog, User, CandidateProfile, Company, Review, BlogPost, File, NewsletterSubscriber, AuditEvent])
 useTestUploads()
 before(() => seedCatalog())
 
@@ -193,6 +195,42 @@ describe('newsletter (double opt-in)', () => {
     await shiftBack(NewsletterSubscriber, { email }, 'tokenSentAt', 8 * 24 * 60 * 60 * 1000)
     assert.equal(code(await api().post(`${v1}/newsletter/confirm`).send({ token })), 'TOKEN_EXPIRED')
     assert.equal(code(await api().post(`${v1}/newsletter/confirm`).send({ token: 'a'.repeat(64) })), 'TOKEN_INVALID')
+  })
+
+  it('accepts an address typed with spaces around it', async () => {
+    const email = testEmail('spaced')
+    assert.equal((await api().post(`${v1}/newsletter`).send({ email: `  ${email} ` })).status, 202)
+    assert.equal(mailTo(email, 'newsletter_confirm').length, 1)
+  })
+
+  it('sends one address at most 3 confirmation emails a day, from any IP', async () => {
+    const email = testEmail('flooded')
+    for (let i = 0; i < 4; i += 1) {
+      await shiftBack(NewsletterSubscriber, { email }, 'tokenSentAt', 2 * 60 * 1000)
+      const res = await api().post(`${v1}/newsletter`).set('X-Forwarded-For', `203.0.113.${i + 1}`).send({ email })
+      assert.equal(res.status, 202, 'the answer never changes')
+    }
+    assert.equal(mailTo(email, 'newsletter_confirm').length, LIMITS.newsletter.confirmsPerAddressPer24h)
+    // A day later the address can ask again.
+    await shiftBack(EmailLog, { to: email }, 'createdAt', 24 * 60 * 60 * 1000)
+    await api().post(`${v1}/newsletter`).send({ email })
+    assert.equal(mailTo(email, 'newsletter_confirm').length, LIMITS.newsletter.confirmsPerAddressPer24h + 1)
+  })
+
+  it('pauses new sign-ups when the day\'s confirmation emails are used up', async () => {
+    const { confirmsPer24h } = LIMITS.newsletter
+    const sentAt = new Date(Date.now() - 60 * 60 * 1000)
+    await EmailLog.insertMany(
+      Array.from({ length: confirmsPer24h }, (_, i) => ({ type: 'newsletter_confirm', class: 'critical', to: `bulk${i}@inbox.localworkman.eu`, status: 'sent', createdAt: sentAt })),
+    )
+    const email = testEmail('late-reader')
+    const res = await api().post(`${v1}/newsletter`).send({ email })
+    assert.equal(code(res), 'RATE_LIMITED')
+    assert.equal(res.body.error.params.reason, 'newsletter_busy')
+    // The oldest send leaves the 24 h window in about 23 hours.
+    assert.ok(Math.abs(res.body.error.params.retryAfter - 23 * 60 * 60) < 60, String(res.body.error.params.retryAfter))
+    assert.equal(mailTo(email).length, 0)
+    assert.equal(await NewsletterSubscriber.countDocuments({ email }), 0)
   })
 
   it('is deleted with the account of the same email', async () => {

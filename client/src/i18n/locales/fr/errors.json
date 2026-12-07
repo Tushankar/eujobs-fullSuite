@@ -42,6 +42,7 @@
   "INTERNAL_ERROR": "Une erreur s’est produite de notre côté. Réessayez.",
   "NETWORK_ERROR": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
   "reasons": {
+    "newsletter_busy": "Beaucoup de personnes s'inscrivent en ce moment. Réessayez dans quelques heures.",
     "not_on_books": "Ce candidat n’est pas encore dans votre vivier. Invitez-le et attendez qu’il accepte votre accord.",
     "agreement_pending": "Ce candidat n’a pas encore accepté la dernière version de votre accord.",
     "placement_started": "Ce placement a commencé. Terminez-le plus tôt depuis Placements.",
