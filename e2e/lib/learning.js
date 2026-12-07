@@ -39,7 +39,8 @@ export async function publishedCourse(adminToken, { audience = 'candidate', titl
       skillTags,
       coverFileId: cover.id,
       isFree,
-      prices: Object.entries(PRICES_19).map(([currency, amount]) => ({ currency, amountMinor: amount * 100 })),
+      // USD is required to publish since 2026-11-16 (COURSE_PRICES in the seed).
+      prices: Object.entries({ ...PRICES_19, USD: 25 }).map(([currency, amount]) => ({ currency, amountMinor: amount * 100 })),
     }),
     'details',
   )
