@@ -12,7 +12,7 @@ import UpgradeDialog from '@/features/candidate/billing/components/UpgradeDialog
 import InterviewMovePrompts from '@/features/interviews/components/InterviewMovePrompts.jsx'
 import LegalAcceptDialog from '@/features/public/components/LegalAcceptDialog.jsx'
 import ProductTour from '@/features/tour/ProductTour.jsx'
-import Copyright from './Copyright.jsx'
+import Copyright, { DeveloperCredit } from './Copyright.jsx'
 import Header from './Header.jsx'
 import Sidebar from './Sidebar.jsx'
 import styles from './WorkspaceLayout.module.css'
@@ -85,8 +85,10 @@ export default function WorkspaceLayout({ workspaceId }) {
           </div>
           <footer className={styles.footer}>
             <div className={styles.footerRow}>
-              <p>
+              <p className={styles.footerCopy}>
                 <Copyright />
+                <span aria-hidden="true">·</span>
+                <DeveloperCredit linkClassName={styles.creditLink} />
               </p>
               <nav className={styles.footerLinks} aria-label={t('shell:footer.legal')}>
                 {LEGAL_DOCS.map((doc) => (

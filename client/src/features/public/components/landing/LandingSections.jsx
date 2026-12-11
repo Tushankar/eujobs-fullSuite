@@ -39,6 +39,7 @@ import contours from '@/assets/landing/pattern-contours.svg?raw'
 import stepsGlass from '@/assets/landing/steps-glass.webp'
 import stepsPhoto from '@/assets/landing/steps-photo.webp'
 import BrandLogo from '@/components/layout/BrandLogo.jsx'
+import { DeveloperCredit } from '@/components/layout/Copyright.jsx'
 import { CompanyLogo, Skeleton, SkeletonRegion } from '@/components/ui'
 import { check, useCooldown, useErrorText, useFormState } from '@/lib/forms.js'
 import { useJobText } from '@/lib/jobText.js'
@@ -742,7 +743,11 @@ export function Footer({ total, contact }) {
         </nav>
       </div>
       <div className={styles.footerBottom}>
-        <span>{t('landing:footer.copyright', { year, brand: BRAND.name })}</span>
+        <div className={styles.footerLegal}>
+          <span>{t('landing:footer.copyright', { year, brand: BRAND.name })}</span>
+          <span className={styles.footerSep} aria-hidden="true">·</span>
+          <DeveloperCredit linkClassName={styles.creditLink} />
+        </div>
         <SocialLinks links={contact?.social} />
         <button type="button" className={styles.backToTop} onClick={toTop}>
           {t('landing:footer.backToTop')} ↑

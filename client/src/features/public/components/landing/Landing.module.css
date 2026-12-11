@@ -1297,6 +1297,28 @@
   color: light-dark(#5f646b, var(--muted-foreground));
 }
 
+.footerLegal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.footerSep {
+  opacity: 0.5;
+}
+
+.creditLink {
+  font-weight: 600;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.creditLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .backToTop {
   padding: 0;
   border: 0;

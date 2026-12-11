@@ -31,7 +31,7 @@ const NAMESPACE_PICKS = [
   { ns: 'landing', prefixes: null },
   { ns: 'website', prefixes: ['pricing', 'loadError'] },
   { ns: 'enums', prefixes: ['workPreference', 'employmentType'] },
-  { ns: 'common', prefixes: ['remote', 'visaSponsorship', 'city.value', 'theme'] },
+  { ns: 'common', prefixes: ['remote', 'visaSponsorship', 'city.value', 'theme', 'credit'] },
   { ns: 'agency', prefixes: ['candidate.agencyTag', 'candidate.forClient', 'candidate.confidentialClient', 'placements.range', 'placements.rate'] },
   { ns: 'shell', prefixes: ['language'] },
 ]

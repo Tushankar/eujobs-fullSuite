@@ -88,5 +88,8 @@
     "next": "Next month",
     "today": "Today",
     "clear": "Clear"
+  },
+  "credit": {
+    "designedBy": "Designed and developed by <site>kyptronix.us</site>"
   }
 }
